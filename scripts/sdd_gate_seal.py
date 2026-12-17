@@ -7,12 +7,7 @@ artifacts (`01-*`, `02-*`, `03-tasks.md`) to prevent silent post-approval tamper
 
 from __future__ import annotations
 
-import argparse
-import hashlib
-import json
-import pathlib
-import re
-import sys
+import argparse, hashlib, json, pathlib, re, sys
 from typing import Sequence
 
 _REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -20,10 +15,12 @@ for _p in (str(_REPO_ROOT), str(_REPO_ROOT / ".agents" / "scripts")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+from scripts.sdd_git_state import GitRunner, acquire_file_lock, atomic_write_text, sanitize_worktree_id, sync_active_state_md  # noqa: E402
 from sdd_immutable_feature_guard import resolve_repo_relative_path  # noqa: E402
 from sdd_stack_gate_guard import is_link_or_junction, strip_non_normative_markdown  # noqa: E402
 
 _ALLOWED_SPEC_BUCKETS = ("specs/features", "specs/changes", "specs/bugs", ".sdd/framework/work-items")
+_PROMOTABLE_STATUSES = (None, "", "IDLE", "PENDING_APPROVAL")
 _SEAL_LINE_RE = re.compile(r"^\s*<!--\s*sdd:gate-seal\b.*?-->\s*$", re.IGNORECASE)
 _SEAL_ANY_TAG_RE = re.compile(r"<!--\s*sdd:gate-seal\b.*?-->", re.IGNORECASE | re.DOTALL)
 _SEAL_VALID_TAG_RE = re.compile(
@@ -187,8 +184,9 @@ def verify_work_item_gate_seals(
 ) -> tuple[bool, str]:
     """Verify Gate 1..3 SHA-256 seals against state and/or inline markers in fail-closed mode."""
     if state is None:
-        state_file = repo_root / ".agents" / "active_work_item.json"
-        if is_link_or_junction(state_file) or not state_file.is_file():
+        agents_dir = repo_root / ".agents"
+        state_file = agents_dir / "active_work_item.json"
+        if is_link_or_junction(agents_dir) or is_link_or_junction(state_file) or not state_file.is_file():
             return False, "SDD Gate Cryptographic Seal Violation: Missing or invalid .agents/active_work_item.json."
         try:
             loaded = json.loads(state_file.read_text(encoding="utf-8"))
@@ -239,20 +237,12 @@ def verify_work_item_gate_seals(
         expected = state_seal or inline_seal
         if expected is None:
             if must_enforce:
-                return (
-                    False,
-                    f"SDD Gate Cryptographic Seal Violation: Missing SHA-256 seal for Gate {g} ('{doc_path.name}'). "
-                    "Run 'sdd approve-gate' to seal approved gates.",
-                )
+                return False, f"SDD Gate Cryptographic Seal Violation: Missing SHA-256 seal for Gate {g} ('{doc_path.name}'). Run 'sdd approve-gate' to seal approved gates."
             continue
 
         actual = compute_gate_doc_sha256(raw_text)
         if actual.lower() != expected.lower():
-            return (
-                False,
-                f"SDD Gate Cryptographic Seal Violation: Gate {g} artifact '{doc_path.name}' was modified after approval "
-                f"(expected {expected.lower()}, got {actual.lower()}). Re-approve with 'sdd approve-gate'.",
-            )
+            return False, f"SDD Gate Cryptographic Seal Violation: Gate {g} artifact '{doc_path.name}' was modified after approval (expected {expected.lower()}, got {actual.lower()}). Re-approve with 'sdd approve-gate'."
     return True, "OK"
 
 
@@ -271,57 +261,123 @@ def _validate_approved_gate_doc(doc_path: pathlib.Path, gate_num: int) -> str:
     return raw_text
 
 
+def _apply_seal_state_updates(payload: dict, new_seals: dict[str, str], target_gates: Sequence[int], *, force_triad: bool | None = None) -> bool:
+    payload["gate_seals"], payload["enforce_gate_seals"], gates_map = dict(new_seals), True, payload.get("gates")
+    for g in target_gates:
+        payload[f"gate_{g}_approved"] = True
+        if isinstance(gates_map, dict):
+            gates_map[str(g)] = True
+    seals_ok = all(_normalize_seal_value(new_seals.get(str(g))) not in (None, "INVALID") and payload.get(f"gate_{g}_approved") is True for g in (1, 2, 3))
+    gates_ok = not isinstance(gates_map, dict) or all(gates_map.get(str(g)) is True for g in (1, 2, 3))
+    triad_complete = (seals_ok and gates_ok) if force_triad is None else force_triad
+    if triad_complete:
+        payload["approved_by_human"] = True
+        if payload.get("status") in _PROMOTABLE_STATUSES:
+            payload["status"] = "IN_PROGRESS"
+        if isinstance(git_map := payload.get("git"), dict) and git_map.get("status") in _PROMOTABLE_STATUSES:
+            git_map["status"] = "IN_PROGRESS"
+    return triad_complete
+
+
+def _sync_approved_markdown(
+    agents_dir: pathlib.Path, repo_root: pathlib.Path, common_root: pathlib.Path, *,
+    is_wt: bool, active_id: str, branch_str: str, status_str: str, rel_spec: str,
+) -> None:
+    md_file = agents_dir / "ACTIVE_STATE.md"
+    if is_link_or_junction(md_file) or is_link_or_junction(agents_dir / ".active_state_md.lock"):
+        raise ValueError(".agents/ACTIVE_STATE.md (or its lock) cannot be a symlink or junction.")
+    c_agents = common_root / ".agents"
+    if is_wt and any(is_link_or_junction(p) for p in (c_agents, c_agents / "ACTIVE_STATE.md", c_agents / ".active_state_md.lock")):
+        raise ValueError("Common root .agents/ACTIVE_STATE.md (or its lock) cannot be a symlink or junction.")
+    if not md_file.is_file():
+        return
+    try:
+        sync_active_state_md(active_id, branch_str, status_str, wt_path=repo_root if is_wt else None, root_dir=common_root if is_wt else repo_root, spec_dir=rel_spec)
+    except (OSError, ValueError, RuntimeError):
+        with acquire_file_lock(agents_dir / ".active_state_md.lock"):
+            if is_link_or_junction(md_file):
+                raise ValueError(".agents/ACTIVE_STATE.md cannot be a symlink or junction.") from None
+            updated = re.sub(r"^(- \*\*Current Gate:\*\*).*$", lambda m: f"{m.group(1)} `{status_str}`", md_file.read_text(encoding="utf-8"), flags=re.MULTILINE)
+            atomic_write_text(md_file, updated)
+
+
 def seal_work_item_gates(
-    repo_root: pathlib.Path,
-    work_item_id: str | None = None,
-    *,
-    gates: Sequence[int] = (1, 2, 3),
-    embed_inline: bool = False,
+    repo_root: pathlib.Path, work_item_id: str | None = None, *, gates: Sequence[int] = (1, 2, 3), embed_inline: bool = False
 ) -> dict[str, str]:
-    """Compute and persist SHA-256 seals for approved Gates 1..3 in active_work_item.json (and inline if requested)."""
-    state_file = repo_root / ".agents" / "active_work_item.json"
+    """Compute and persist SHA-256 seals and approval flags for Gates 1..3 in active_work_item.json."""
+    agents_dir, state_file = repo_root / ".agents", repo_root / ".agents" / "active_work_item.json"
+    if is_link_or_junction(agents_dir):
+        raise ValueError(".agents directory cannot be a symlink or junction.")
     if is_link_or_junction(state_file) or not state_file.is_file():
         raise ValueError("Missing or invalid .agents/active_work_item.json.")
-    state = json.loads(state_file.read_text(encoding="utf-8"))
-    if not isinstance(state, dict):
-        raise ValueError(".agents/active_work_item.json root must be a JSON object.")
 
-    active_id = str(state.get("active_work_item_id") or "").strip()
-    if work_item_id and not active_id.upper().startswith(work_item_id.strip().upper()):
-        raise ValueError(f"Requested work_item_id '{work_item_id}' does not match active '{active_id}'.")
+    with acquire_file_lock(agents_dir / ".state.lock"):
+        if is_link_or_junction(agents_dir) or is_link_or_junction(state_file) or not state_file.is_file():
+            raise ValueError("Missing or invalid .agents/active_work_item.json.")
+        state = json.loads(state_file.read_text(encoding="utf-8"))
+        if not isinstance(state, dict):
+            raise ValueError(".agents/active_work_item.json root must be a JSON object.")
+        active_id = str(state.get("active_work_item_id") or "").strip()
+        if work_item_id and not active_id.upper().startswith(work_item_id.strip().upper()):
+            raise ValueError(f"Requested work_item_id '{work_item_id}' does not match active '{active_id}'.")
+        spec_dir, rel_spec = _resolve_spec_dir(repo_root, state)
+        if spec_dir is None:
+            raise ValueError(rel_spec)
+        gate_files, existing_raw = find_work_item_gate_files(spec_dir), state.get("gate_seals")
+        if existing_raw is not None and not isinstance(existing_raw, dict):
+            raise ValueError("'gate_seals' in active_work_item.json must be a JSON object.")
+        existing_seals = existing_raw if isinstance(existing_raw, dict) else {}
+        new_seals: dict[str, str] = {str(k): str(v) for k, v in existing_seals.items() if v is not None}
+        req_gates = tuple(gates)
+        target_gates = _resolve_target_gates(spec_dir, state, existing_seals, gate_files) if req_gates == (1, 2, 3) else req_gates
+        if req_gates == (1, 2, 3) and target_gates == (1, 2) and (errs := validate_brownfield_baseline_docs(spec_dir, spec_dir.name)):
+            raise ValueError(errs[0])
 
-    spec_dir, err_msg = _resolve_spec_dir(repo_root, state)
-    if spec_dir is None:
-        raise ValueError(err_msg)
+        inline_updates: list[tuple[pathlib.Path, str]] = []
+        for g in target_gates:
+            if (doc_path := gate_files.get(g)) is None:
+                raise ValueError(f"Missing Gate {g} artifact in '{spec_dir}'.")
+            raw_text = _validate_approved_gate_doc(doc_path, g)
+            digest = compute_gate_doc_sha256(raw_text)
+            new_seals[str(g)] = digest
+            if embed_inline:
+                cleaned = raw_text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
+                kept = [line for line in cleaned.split("\n") if not _SEAL_LINE_RE.match(line)]
+                inline_updates.append((doc_path, "\n".join(kept).rstrip() + f"\n\n<!-- sdd:gate-seal gate={g} sha256={digest.split(':', 1)[1]} -->\n"))
+        for doc_path, updated_doc in inline_updates:
+            doc_path.write_text(updated_doc, encoding="utf-8")
 
-    gate_files = find_work_item_gate_files(spec_dir)
-    existing_raw = state.get("gate_seals")
-    if existing_raw is not None and not isinstance(existing_raw, dict):
-        raise ValueError("'gate_seals' in active_work_item.json must be a JSON object.")
-    existing_seals = existing_raw if isinstance(existing_raw, dict) else {}
-    new_seals: dict[str, str] = {str(k): str(v) for k, v in existing_seals.items()}
+        triad_complete = _apply_seal_state_updates(state, new_seals, target_gates)
+        atomic_write_text(state_file, json.dumps(state, indent=2, ensure_ascii=False) + "\n")
 
-    target_gates = _resolve_target_gates(spec_dir, state, existing_seals, gate_files) if tuple(gates) == (1, 2, 3) else tuple(gates)
-    if tuple(gates) == (1, 2, 3) and target_gates == (1, 2) and (errs := validate_brownfield_baseline_docs(spec_dir, spec_dir.name)):
-        raise ValueError(errs[0])
+    is_wt, common_root = False, repo_root
+    try:
+        if (is_wt := GitRunner.is_linked_worktree(repo_root)):
+            common_root = GitRunner.get_common_repo_root(repo_root)
+    except (OSError, RuntimeError, ValueError):
+        is_wt, common_root = False, repo_root
+    if is_wt:
+        c_agents = common_root / ".agents"
+        wt_reg = c_agents / "worktree_states" / f"{sanitize_worktree_id(repo_root.name)}.json"
+        if any(is_link_or_junction(p) for p in (c_agents, wt_reg.parent, wt_reg)):
+            raise ValueError("Worktree state registry path cannot be a symlink or junction.")
+        if wt_reg.is_file():
+            with acquire_file_lock(wt_reg.parent / ".state.lock"):
+                if is_link_or_junction(wt_reg):
+                    raise ValueError("Worktree state registry file cannot be a symlink or junction.")
+                if wt_reg.is_file():
+                    if not isinstance(wt_state := json.loads(wt_reg.read_text(encoding="utf-8")), dict):
+                        raise ValueError(f"Worktree state '{wt_reg.name}' root must be a JSON object.")
+                    _apply_seal_state_updates(wt_state, new_seals, (1, 2, 3) if triad_complete else target_gates, force_triad=triad_complete)
+                    atomic_write_text(wt_reg, json.dumps(wt_state, indent=2, ensure_ascii=False) + "\n")
 
-    for g in target_gates:
-        doc_path = gate_files.get(g)
-        if doc_path is None:
-            raise ValueError(f"Missing Gate {g} artifact in '{spec_dir}'.")
-        raw_text = _validate_approved_gate_doc(doc_path, g)
-        digest = compute_gate_doc_sha256(raw_text)
-        new_seals[str(g)] = digest
-        if embed_inline:
-            hex_part = digest.split(":", 1)[1]
-            cleaned = raw_text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
-            kept_lines = [line for line in cleaned.split("\n") if not _SEAL_LINE_RE.match(line)]
-            updated = "\n".join(kept_lines).rstrip() + f"\n\n<!-- sdd:gate-seal gate={g} sha256={hex_part} -->\n"
-            doc_path.write_text(updated, encoding="utf-8")
-
-    state["gate_seals"] = new_seals
-    state["enforce_gate_seals"] = True
-    state_file.write_text(json.dumps(state, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if triad_complete:
+        git_meta = state.get("git")
+        branch_str = str(state.get("branch") or (git_meta.get("branch_name") if isinstance(git_meta, dict) else "") or "")
+        _sync_approved_markdown(
+            agents_dir, repo_root, common_root, is_wt=is_wt, active_id=active_id,
+            branch_str=branch_str, status_str=str(state.get("status") or "IN_PROGRESS"), rel_spec=rel_spec,
+        )
     return new_seals
 
 
@@ -349,7 +405,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"[ERROR] {msg}")
                 return 1
         return 0
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
         print(f"[ERROR] {exc}")
         return 1
 

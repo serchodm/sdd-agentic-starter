@@ -8,6 +8,7 @@ import inspect
 import io
 import json
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -19,6 +20,7 @@ for _p in (str(ROOT_DIR), str(ROOT_DIR / "scripts"), str(ROOT_DIR / ".agents" / 
         sys.path.insert(0, _p)
 
 import sdd_ci  # noqa: E402
+import sdd_cli  # noqa: E402
 import sdd_code_gate_guard  # noqa: E402
 import sdd_dag  # noqa: E402
 import sdd_gate_seal  # noqa: E402
@@ -168,6 +170,80 @@ class TestGateCryptographicSeal(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 rc_verify_bad = sdd_gate_seal.main(["--repo-root", str(ws), "--verify"])
             self.assertEqual(rc_verify_bad, 1)
+
+    def test_work_item_set_then_approve_gate_unlocks_code_gate_guard_e2e(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws, _ = _seed_approved_workspace(pathlib.Path(tmp))
+            state_path, active_md = ws / ".agents" / "active_work_item.json", ws / ".agents" / "ACTIVE_STATE.md"
+            state_path.unlink()
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(sdd_cli.cmd_work_item(["set", "FEAT-001", "--repo-root", str(ws)]), 0)
+            pre = json.loads(state_path.read_text(encoding="utf-8"))
+            self.assertEqual(pre["status"], "PENDING_APPROVAL")
+            self.assertTrue(all(pre[f"gate_{g}_approved"] is False for g in (1, 2, 3)))
+            self.assertIs(pre["approved_by_human"], False)
+            self.assertIn("`PENDING_APPROVAL`", active_md.read_text(encoding="utf-8"))
+            self.assertEqual(_run_code_gate_guard(ws, "src/app.py")["decision"], "deny")
+
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(sdd_gate_seal.main(["--repo-root", str(ws), "--approve", "--embed-inline", "--verify"]), 0)
+            post = json.loads(state_path.read_text(encoding="utf-8"))
+            self.assertEqual(post["status"], "IN_PROGRESS")
+            self.assertTrue(all(post[f"gate_{g}_approved"] is True for g in (1, 2, 3)))
+            self.assertIs(post["approved_by_human"], True)
+            self.assertEqual(set(post["gate_seals"].keys()), {"1", "2", "3"})
+            md_after = active_md.read_text(encoding="utf-8")
+            self.assertIn("`IN_PROGRESS`", md_after)
+            self.assertNotIn("`PENDING_APPROVAL`", md_after)
+            self.assertEqual(_run_code_gate_guard(ws, "src/app.py")["decision"], "allow")
+
+    def test_partial_or_brownfield_seal_keeps_code_gate_locked(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws_a, _ = _seed_approved_workspace(pathlib.Path(tmp) / "partial")
+            (ws_a / ".agents" / "active_work_item.json").unlink()
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(sdd_cli.cmd_work_item(["set", "FEAT-001", "--repo-root", str(ws_a)]), 0)
+            self.assertEqual(sorted(sdd_gate_seal.seal_work_item_gates(ws_a, gates=(1, 2))), ["1", "2"])
+            st_a = json.loads((ws_a / ".agents" / "active_work_item.json").read_text(encoding="utf-8"))
+            self.assertTrue(st_a["gate_1_approved"] is True and st_a["gate_2_approved"] is True and st_a["gate_3_approved"] is False)
+            self.assertIs(st_a["approved_by_human"], False)
+            self.assertEqual(st_a["status"], "PENDING_APPROVAL")
+            self.assertEqual(_run_code_gate_guard(ws_a, "src/app.py")["decision"], "deny")
+
+            ws_b, spec_b = _seed_approved_workspace(pathlib.Path(tmp) / "brownfield")
+            (ws_b / ".agents" / "active_work_item.json").unlink()
+            (spec_b / "03-tasks.md").unlink()
+            _write(spec_b / "01-spec.md", "# Spec FEAT-001\n- Origin: brownfield-mined\n- [x] Gate 1 Approved\n\nWHEN user logs in, THE SYSTEM SHALL issue a JWT token.\n")
+            _write(spec_b / "02-tech-spec.md", "# Tech Spec FEAT-001\n- Origin: brownfield-mined\n- [x] Gate 2 Approved\n\nEndpoint POST /api/v1/login returns 200 OK with token.\n")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(sdd_cli.cmd_work_item(["set", "FEAT-001", "--repo-root", str(ws_b)]), 0)
+            self.assertEqual(sorted(sdd_gate_seal.seal_work_item_gates(ws_b)), ["1", "2"])
+            st_b = json.loads((ws_b / ".agents" / "active_work_item.json").read_text(encoding="utf-8"))
+            self.assertTrue(st_b["gate_1_approved"] is True and st_b["gate_2_approved"] is True and st_b["gate_3_approved"] is False)
+            self.assertIs(st_b["approved_by_human"], False)
+            self.assertEqual(st_b["status"], "PENDING_APPROVAL")
+            self.assertEqual(_run_code_gate_guard(ws_b, "src/app.py")["decision"], "deny")
+
+    def test_linked_worktree_approve_gate_syncs_registry_state(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            common, _ = _seed_approved_workspace(pathlib.Path(tmp) / "repo")
+            (common / ".agents" / "active_work_item.json").unlink()
+            wt = pathlib.Path(tmp) / "wt-feat-001"
+            for cmd in (["init"], ["config", "user.email", "qa@sdd.local"], ["config", "user.name", "SDD-QA"], ["add", "."], ["commit", "-m", "seed"], ["worktree", "add", "-b", "feat/feat-001-auth", str(wt)]):
+                subprocess.run(["git", *cmd], cwd=common, check=True, capture_output=True, text=True)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(sdd_cli.cmd_work_item(["set", "FEAT-001", "--repo-root", str(wt)]), 0)
+            base_st = json.loads((wt / ".agents" / "active_work_item.json").read_text(encoding="utf-8"))
+            base_st.update({"gates": {"1": False, "2": False, "3": False}, "git": {"branch_name": "feat/feat-001-auth", "status": "PENDING_APPROVAL"}})
+            wt_reg = _write(common / ".agents" / "worktree_states" / f"{sdd_gate_seal.sanitize_worktree_id(wt.name)}.json", json.dumps(base_st))
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(sdd_gate_seal.main(["--repo-root", str(wt), "--approve", "--verify"]), 0)
+            reg_post = json.loads(wt_reg.read_text(encoding="utf-8"))
+            self.assertEqual((reg_post["status"], reg_post["git"]["status"]), ("IN_PROGRESS", "IN_PROGRESS"))
+            self.assertIs(reg_post["approved_by_human"], True)
+            self.assertTrue(all(reg_post[f"gate_{g}_approved"] is True and reg_post["gates"][str(g)] is True for g in (1, 2, 3)))
+            self.assertEqual(set(reg_post["gate_seals"].keys()), {"1", "2", "3"})
+            self.assertEqual(_run_code_gate_guard(wt, "src/app.py")["decision"], "allow")
 
 
 class TestPolyglotBoundaryImports(unittest.TestCase):

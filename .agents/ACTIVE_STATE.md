@@ -1,15 +1,15 @@
 # SDD Starter — Active Session Pointer (Managed by @orchestrator)
-- **Timestamp:** 2026-11-25 19:50 UTC
-- **Active Work Item:** `IDLE` *(Gate 6 `REL-v1.5.0` Approved; PR `release/v1.5.0` -> `main` ready for merge)*
-- **Active Branch:** `release/v1.5.0`
-- **Spec Folder Path:** `specs/releases/REL-v1.5.0.md`
-- **Current Gate:** `Gate 6 APPROVED (REL-v1.5.0 — PR to main)`
+- **Timestamp:** 2026-12-17 01:58 UTC
+- **Active Work Item:** `IDLE`
+- **Active Branch:** `develop`
+- **Spec Folder Path:** None
+- **Current Gate:** `IDLE`
 - **Active Worktrees:** None
 - **Recommended Model Tier:** `IDLE` — ready for next backlog item on clean session from `develop`.
-- **Last Completed Milestone:** **Release `v1.5.0` (`REL-v1.5.0`, `FWK-020` / `RFC-010`) Gate 6 Approved**: expediente `specs/releases/REL-v1.5.0.md` firmado por PO, `CHANGELOG.md` determinista actualizado, `release verify --version v1.5.0 --stage finish [PASS]` y PR de release abierto hacia `main`.
-- **Next Execution Target:** Merge humano de la PR `release/v1.5.0` -> `main` (dispara `.github/workflows/release.yml` para crear tag `v1.5.0`, GitHub Release *Latest* y back-merge a `develop`).
+- **Last Completed Milestone:** **Gate 5 Completed (`FWK-021` / `RFC-011`)**: sincronización determinista de `gate_1..3_approved`, `approved_by_human` e `IN_PROGRESS` en `./sdd approve-gate` (`scripts/sdd_gate_seal.py`), `185/185` tests offline (`OVER_500=0`), Santa Method `GATE_4` (`NICE + NICE`) y cierre documental 0DD.
+- **Next Execution Target:** `IDLE` — integrar `fix/fwk-021-gate-seal-state-sync` en `develop` o seleccionar el siguiente work item en `.sdd/framework/BACKLOG.md` / `specs/BACKLOG.md`.
 - **Mandatory Context Files (MAX 4 FILES):**
-  1. `specs/releases/REL-v1.5.0.md`
-  2. `CHANGELOG.md`
+  1. `specs/STACK.md`
+  2. `specs/BACKLOG.md`
   3. `.sdd/framework/BACKLOG.md`
   4. `.agents/ACTIVE_STATE.md`
