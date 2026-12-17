@@ -1,20 +1,18 @@
 # SDD Starter — Active Session Pointer (Managed by @orchestrator)
-- **Timestamp:** 2026-12-17 03:58 UTC
-- **Active Work Item:** `IDLE` *(Gate 6 Release Readiness — Awaiting SemVer Decision)*
-- **Active Branch:** `develop` *(synced with `origin/develop` post-merge of `fix/fwk-021-gate-seal-state-sync`)*
+- **Timestamp:** 2026-12-17 04:13 UTC
+- **Active Work Item:** `REL-1.5.1`
+- **Active Branch:** `release/v1.5.1`
 - **Spec Folder Path:** `.agents/workflows/gate6-release.md`
-- **Current Gate:** `GATE_6_PREFLIGHT` *(Turn 1/15 — Awaiting Human SemVer Decision)*
+- **Current Gate:** `RELEASE_STAGING`
 - **Active Worktrees:** None
 - **Recommended Model Tier:** Fast / Standard Execution
-- **Last Completed Milestone:** **Merged `FWK-021` (`RFC-011`) into `develop`** (`503b365`, fast-forward + pre-push hook passed + pushed to `origin/develop`). `185/185` offline tests green, `Santa GATE_4` & `Santa GATE_5` (`NICE + NICE`).
-- **Next Execution Target (`/gate6-release`):**
-  1. Confirmar decisión SemVer con el usuario antes de `release-start`:
-     - **Opción A (`v1.5.1` PATCH):** Publicar ahora `FWK-021` (apartando temporalmente los borradores locales no rastreados `RFC-012` y `FWK-022` para dejar el árbol limpio durante `release-start` / `release-finish`, preservando `v1.6.0` para `FWK-022`).
-     - **Opción B (`v1.6.0` MINOR ahora):** Publicar `v1.6.0` directamente ahora (pasando `RFC-012` / `FWK-022` a `v1.7.0`).
-     - **Opción C (Posponer Gate 6 a `FWK-022`):** Iniciar primero el ciclo SDD de `RFC-012` / `FWK-022` y publicar `v1.6.0` al completarlo.
-  2. Ejecutar `.agents/workflows/gate6-release.md`: `./sdd git release-start --version <X.Y.Z>` -> `./sdd release prepare --version <X.Y.Z>` -> completar `specs/releases/REL-v<X.Y.Z>.md` + badges -> `./sdd ci-verify` -> solicitar sign-off humano `[x] Gate 6 Approved` -> `./sdd release verify --version <X.Y.Z> --stage finish` -> `./sdd git release-finish --version <X.Y.Z>` (abre PR hacia `main`; nunca push directo a `main`).
+- **Last Completed Milestone:** **Prepared `REL-v1.5.1` (`Gate 6` Dossier & `CHANGELOG.md`)** on `release/v1.5.1` and synced `v1.5.1` badges/baselines in `README.md` and `docs/{en,es}/README.md` (`185/185` offline tests green).
+- **Next Execution Target (`/gate6-release` — Steps 4 & 5):**
+  1. **Human Sign-off (`RN-SDD-HUMAN-GATE-OWNERSHIP`):** Await explicit user confirmation / `[x] **Gate 6 Approved (Human Sign-off):**` in `specs/releases/REL-v1.5.1.md` (and update `Estado del Documento: Approved`).
+  2. Commit sign-off on `release/v1.5.1`, run `./sdd release verify --version 1.5.1 --stage finish`, and run `./sdd git release-finish --version 1.5.1` to push `release/v1.5.1` and open the PR towards `main` (never direct push to `main`).
+  3. Restore parked `RFC-012` / `FWK-022` drafts once returned to `develop`.
 - **Mandatory Context Files (MAX 4 FILES):**
   1. `.agents/workflows/gate6-release.md`
-  2. `CHANGELOG.md`
-  3. `.sdd/framework/BACKLOG.md`
+  2. `specs/releases/REL-v1.5.1.md`
+  3. `CHANGELOG.md`
   4. `.agents/ACTIVE_STATE.md`
