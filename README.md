@@ -5,7 +5,7 @@
 **Governance-First, Multi-Agent, Stack-Agnostic Software Delivery Architecture**
 
 [![Governance](https://img.shields.io/badge/Governance-Gate_S0_to_Gate_6-blue)](#sdd-lifecycle-en)
-[![Release](https://img.shields.io/badge/Release-v1.5.0-teal)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/Release-v1.5.1-teal)](CHANGELOG.md)
 [![Base Agents](https://img.shields.io/badge/Base_Agents-9_Active_+_19_Opt--In-purple)](#agent-squad-en)
 [![Stack Packs](https://img.shields.io/badge/Stack_Packs-25_Packs_(30_Specialists)-emerald)](#stack-packs-en)
 [![Skills & Workflows](https://img.shields.io/badge/Skills_%26_Workflows-15_Core_Skills_%7C_15_Workflows-orange)](#skills-workflows-en)
@@ -47,7 +47,7 @@ Key principles:
 2. **Immutable Done History (`RN-SDD-IMMUTABLE-DONE`):** Once a feature reaches `Done`, `specs/features/FEAT-XXX-*/` becomes read-only; evolutions require a `1:1` Change Request (`specs/changes/CR-XXX-*/`).
 3. **Zero Documentation Debt (`RN-SDD-0DD`):** No work item reaches `Done` until `@documentator` synchronizes `docs/es/`, `docs/en/`, `docs/knowledge/`, `domains/`, and `docs/traceability/TRACEABILITY-MATRIX.md`.
 4. **Compact Starter Context:** Only **9 active base agents**, **8 governance rules**, and **15 core skills** (with on-demand `references/` playbooks) load by default; **25 opt-in stack packs** (**86** catalogue skills = **101** total skills), **19 opt-in specialists**, and `domains/` cards materialize strictly on demand.
-5. **Release, Brownfield, Portfolio & Enterprise Governance (`v1.2.0`–`v1.5.0`):** Supports PR-first `Gate 6` release readiness (`./sdd release`), portable CI-agnostic checks (`./sdd ci-verify`), non-destructive brownfield adoption (`./sdd adopt` + `/brownfield-adopt`), *Strangler Fig* `legacy-readonly` zone locking, offline *Spec Drift* detection (`./sdd drift`), Portfolio/Epics roadmap + feature dependency DAGs (`./sdd portfolio`), and `L4/L5` security/enterprise pack governance (`sdd-security-audit`, `R0`–`R4` sanitisation).
+5. **Release, Brownfield, Portfolio & Enterprise Governance (`v1.2.0`–`v1.5.1`):** Supports PR-first `Gate 6` release readiness (`./sdd release`), portable CI-agnostic checks (`./sdd ci-verify`), non-destructive brownfield adoption (`./sdd adopt` + `/brownfield-adopt`), *Strangler Fig* `legacy-readonly` zone locking, offline *Spec Drift* detection (`./sdd drift`), Portfolio/Epics roadmap + feature dependency DAGs (`./sdd portfolio`), and `L4/L5` security/enterprise pack governance (`sdd-security-audit`, `R0`–`R4` sanitisation).
 
 ---
 
@@ -285,7 +285,7 @@ Pilares clave:
 2. **Inmutabilidad de Features Completadas (`RN-SDD-IMMUTABLE-DONE`):** Al pasar a `Done`, `specs/features/FEAT-XXX-*/` es de solo lectura; cualquier evolución exige un `CR-XXX` independiente (`1:1`).
 3. **Deuda Cero de Documentación (`RN-SDD-0DD`):** Ningún work item cierra en `Done` sin que `@documentator` actualice `docs/es/`, `docs/en/`, `docs/knowledge/`, `domains/` y `docs/traceability/TRACEABILITY-MATRIX.md`.
 4. **Contexto Base Compacto:** Por defecto solo se activan **9 agentes base**, **8 reglas de gobernanza** y **15 skills Core** (con playbooks `references/` bajo demanda); los **25 packs opt-in** (**86** skills de catálogo = **101** skills totales), **19 especialistas opt-in** y las fichas en `domains/` se cargan estrictamente bajo demanda.
-5. **Gobernanza de Release, Brownfield, Portfolio y Packs Enterprise (`v1.2.0`–`v1.5.0`):** Soporta *Release Readiness* PR-first en `Gate 6` (`./sdd release`), verificación CI-agnóstica portable (`./sdd ci-verify`), adopción brownfield no destructiva (`./sdd adopt` + `/brownfield-adopt`), bloqueo de zonas *Strangler Fig* `legacy-readonly`, detección offline de *Spec Drift* (`./sdd drift`), gestión de Portfolio/Épicas y grafo DAG entre features (`./sdd portfolio`), y gobernanza `L4/L5` de seguridad y packs enterprise (`sdd-security-audit`, saneamiento `R0`–`R4`).
+5. **Gobernanza de Release, Brownfield, Portfolio y Packs Enterprise (`v1.2.0`–`v1.5.1`):** Soporta *Release Readiness* PR-first en `Gate 6` (`./sdd release`), verificación CI-agnóstica portable (`./sdd ci-verify`), adopción brownfield no destructiva (`./sdd adopt` + `/brownfield-adopt`), bloqueo de zonas *Strangler Fig* `legacy-readonly`, detección offline de *Spec Drift* (`./sdd drift`), gestión de Portfolio/Épicas y grafo DAG entre features (`./sdd portfolio`), y gobernanza `L4/L5` de seguridad y packs enterprise (`sdd-security-audit`, saneamiento `R0`–`R4`).
 
 ---
 
