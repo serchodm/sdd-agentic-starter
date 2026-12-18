@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.5.1] - 2026-12-17
+
+### Framework
+- **FWK-021**: Sincronización de Flags Booleanos (gate_1..3_approved, approved_by_human) y Estado IN_PROGRESS en sdd approve-gate (RFC-011)
+
 ## [v1.5.0] - 2026-11-25
 
 ### Framework
