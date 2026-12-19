@@ -66,7 +66,7 @@ Para evitar que los modelos de IA o las instrucciones textuales vulneren la segu
 2. **Nivel 2: Principios y Límites Aprobados del Producto:** Documentados en [`specs/SYSTEM_VISION.md`](file:///c:/Projects/sdd-agentic-starter/specs/SYSTEM_VISION.md) (P01–P10) y decisiones formales vigentes. Inmutables mediante autoaprendizaje ordinario.
 3. **Nivel 3: Políticas Operativas Versionadas:** Reglas explícitas de autonomía, privacidad, matrices de riesgo, allowlists de herramientas y aprobaciones previas.
 4. **Nivel 4: Identidad, Personalidad y Preferencias:** Definidas en `SOUL.md`, `IDENTITY.md` y `USER.md`. Modulan el estilo, honestidad y foco de relación ("leal, no complaciente"), pero jamás otorgan permisos ejecutivos por sí mismas.
-5. **Nivel 5: Instrucciones de Tarea, Workflows y Skills:** Procedimientos operativos acotados (`skills/**/SKILL.md`) que operan estrictamente dentro de los permisos concedidos en los niveles superiores.
+5. **Nivel 5: Instrucciones de Tarea y Agent Skills (*Skills-First*):** Procedimientos operativos acotados unificados bajo `.agents/skills/<slug>/SKILL.md` (`28` Core Agent Skills activas por defecto en la arquitectura *Skills-First* que sustituye a los workflows retirados, más las skills materializadas de Stack Packs) que operan estrictamente dentro de los permisos concedidos en los niveles superiores.
 6. **Nivel 6: Salidas de Modelos y Agentes:** Propuestas, inferencias o resultados sujetos a validación; **nunca elevan sus propios permisos ni convierten una sugerencia en autorización**.
 
 ### 2.3. Ciclo de Vida de Aprendizaje y Evolución Trazable
@@ -194,17 +194,20 @@ flowchart TD
 - Cada tarea atómica define su comando determinista de verificación DoD.
 - **Aprobación:** Visto bueno explícito del usuario (`[x] Gate 3 Approved (Human Sign-off)`).
 - **Criterio de salida:** Cumplimiento total de la Definition of Ready (DoR).
+- **Transición a Sesión B (Handoff a Gate 4):** Tras la firma humana de Gate 3, el sellado criptográfico de artefactos (`./sdd approve-gate`) y el checkpoint en `.agents/ACTIVE_STATE.md`, la ejecución se reanuda en un hilo limpio de **Sesión B** invocando las Agent Skills `/continue` (oleadas estándar `invoke_subagent`) o `/swarm-continue` (enjambre nativo `swarm` en Antigravity con fallback limpio a `invoke_subagent`) bajo `.agents/skills/<slug>/SKILL.md`.
 
 ### Gate 4: Implementación y QA (Implementation & QA)
-- Se codifica de forma estrictamente secuencial o en paralelo según las dependencias del grafo de bloques DAG.
-- Conforme se completa una tarea y se valida su comando determinista de comprobación, se marca su casilla (`- [x]`).
-- Ejecución completa de pruebas automatizadas (unitarias, integración, E2E) y auditorías de calidad QA (cumplimiento de especificación, calidad de tests, fallos silenciosos y telemetría de tokens).
+- Se ejecuta en **Sesión B** mediante las Agent Skills `/continue` o `/swarm-continue` (`.agents/skills/<slug>/SKILL.md`), codificando de forma estrictamente secuencial o en paralelo según las dependencias del grafo de bloques DAG (con `workspace: "share"` por `Write-Set` disjunto para autores paralelos y `workspace: "inherit"` para verificadores independientes en modo `swarm`).
+- Conforme se completa cada oleada o tarea y se valida su comando determinista de comprobación, el coordinador marca su casilla (`- [x]`) en `03-tasks.md`, re-sella los artefactos (`./sdd approve-gate`) y actualiza `.agents/ACTIVE_STATE.md`.
+- Ejecución completa de pruebas automatizadas (unitarias, integración, E2E) y auditorías de calidad QA (cumplimiento de especificación, calidad de tests, fallos silenciosos y telemetría de tokens), más verificación adversaria independiente (`/santa-loop`) cuando apliquen sus disparadores.
 - Si surge un obstáculo o contradicción imprevista, se detiene la codificación inmediatamente (ver [Sección 7: Gestión del Cambio](#-7-protocolo-de-gestión-del-cambio-stop-the-line)).
 - **Criterio de salida:** Código implementado, tests en verde, 4 auditorías QA aprobadas y CI verde.
+- **Transición a Gate 5:** Al concluir Gate 4, actualizar `.agents/ACTIVE_STATE.md` e iniciar el cierre documental aislado invocando la Agent Skill `/gate5` (`.agents/skills/gate5/SKILL.md`), o mediante el cierre secuencial de `/swarm-continue`.
 
 ### Gate 5: Documentación Viva (0DD) y Cierre (Living Docs & Closure)
+- **Ejecución aislada en Sesión B:** Se ejecuta en una sesión limpia de `@documentator` invocando la Agent Skill `/gate5` (`.agents/skills/gate5/SKILL.md`) bajo lecturas acotadas (`RN-SDD-SELECTIVE-CONTEXT`).
 - Actualización obligatoria de la documentación funcional viva (`docs/es/` y `docs/en/`), base de conocimiento (`docs/knowledge/`) y matriz de trazabilidad (`docs/traceability/TRACEABILITY-MATRIX.md`) garantizando Deuda Cero de Documentación (0DD).
-- Actualización del estado del Work Item a `Done` en `specs/BACKLOG.md`.
+- Actualización del estado del Work Item a `Done` en `specs/BACKLOG.md` y reseteo de `.agents/ACTIVE_STATE.md` y `.agents/active_work_item.json` a `IDLE`.
 - Sincronización y push en la rama de trabajo (`RN-SDD-BRANCH-SYNC`).
 - **Criterio de salida:** Cumplimiento total y demostrable de la Definition of Done (DoD), documentación 0DD al 100% y push de la rama.
 
