@@ -1,6 +1,6 @@
 ---
 name: sdd-change-gate
-description: Mandatory Spec-Driven Development (SDD) Pre-Edit Decision Gate. Activate whenever changes touch existing features, packages/contracts, or specs/. Enforces RN-SDD-IMMUTABLE-DONE and RN-SDD-1-TO-1-CR.
+description: Enforces the SDD Pre-Edit Decision Gate before editing existing features, contracts, or specs/ (RN-SDD-IMMUTABLE-DONE and RN-SDD-1-TO-1-CR). Do not use for bounded BUG-XXX fixes (use bug-fast-track).
 ---
 
 # Skill: `sdd-change-gate` (SDD Pre-Edit Decision & Change Request Gate)

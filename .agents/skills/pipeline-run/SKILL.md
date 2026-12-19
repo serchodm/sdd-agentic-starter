@@ -1,21 +1,21 @@
 ---
 name: pipeline-run
-description: Executes the full autonomous SDD development lifecycle for an approved Feature (specs/features/FEAT-XXX) or Change Request (specs/changes/CR-XXX) across specialist agents, ending with compliance/test audits and regression verification.
+description: Orchestrates the full Gate 4 DAG and Gate 5 0DD lifecycle for an approved FEAT-XXX, CR-XXX, or BUG-XXX across specialist subagents. Do not use to resume a mid-flight checkpoint (use continue or swarm-continue).
 ---
 
 # Skill: `pipeline-run`
 
-Executes Gate 4 & Gate 5 for an approved `FEAT-XXX`, `CR-XXX`, or `BUG-XXX` (Gates 1–3 human-signed).
+Executes Gate 4 & Gate 5 for approved work items (Gates 1–3 human-signed).
 
 ## Parameters & Pre-Flight
-- **Input:** `<work-item-id>` (e.g. `FEAT-001-scaffolding`, `CR-002-checkout-flow`).
+- **Input:** `$ARGUMENTS` = `<work-item-id>` (`FEAT|CR|BUG|HOTFIX`, e.g. `FEAT-001-scaffolding`).
 - **Pre-Flight:**
   1. Resolve `<spec-dir>` (`specs/features/`, `specs/changes/`, or `specs/bugs/`) and verify `01-spec.md`, `02-tech-spec.md`, `03-tasks.md` are approved (`RN-SDD-GATE2-CODE-LOCK`).
-  2. Verify `.agents/active_work_item.json` has `active_work_item_id = <work-item-id>` and `approved_by_human = true`.
+  2. Verify `.agents/active_work_item.json` has `active_work_item_id = <work-item-id>` and `approved_by_human = true`, then run `uv run python scripts/sdd_cli.py verify-gates`.
   3. Abort immediately if a `FEAT-XXX` is already `Done` in `specs/BACKLOG.md` (`RN-SDD-IMMUTABLE-DONE`).
 
 ## Multi-Agent DAG Execution (`RN-SDD-ORCHESTRATOR-SUBAGENTS`)
-`@orchestrator` never writes `src/` or `tests/` code; it dispatches `<spec-dir>/03-tasks.md` block by block via `opsx-delegate` + `invoke_subagent` / `runSubAgent`:
+`@orchestrator` never writes `src/` or `tests/` code; it dispatches `<spec-dir>/03-tasks.md` per active `specs/STACK.md` roles via `opsx-delegate` + `invoke_subagent` / `runSubAgent` (or `/swarm-continue` for Session B native swarm):
 1. **`[PARALLEL]` Blocks:** Dispatch orthogonal tasks concurrently across Ownership Map zones and wait reactively at the Synchronization Barrier until all return green.
 2. **`[SEQUENTIAL]` Blocks:** Execute after prerequisite blocks pass, verifying `[x]` checkboxes in `03-tasks.md`.
 3. **QA & Boundary Audit Block (Gate 4 — Layer 1 Deterministic $\rightarrow$ Layer 2 Conditional Santa):**
