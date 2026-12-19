@@ -25,9 +25,8 @@
     "skills/springboot-security",
     "skills/springboot-tdd",
     "skills/springboot-verification",
-    "skills/jpa-patterns"
+    "skills/jpa-patterns",
+    "skills/gradle-build"
   ],
-  "workflows": [
-    "commands/gradle-build.md"
-  ]
+  "workflows": []
 }

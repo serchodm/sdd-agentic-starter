@@ -23,11 +23,10 @@
     "skills/kotlin-patterns",
     "skills/kotlin-testing",
     "skills/kotlin-coroutines-flows",
-    "skills/kotlin-ktor-patterns"
+    "skills/kotlin-ktor-patterns",
+    "skills/kotlin-build",
+    "skills/kotlin-review",
+    "skills/kotlin-test"
   ],
-  "workflows": [
-    "commands/kotlin-build.md",
-    "commands/kotlin-review.md",
-    "commands/kotlin-test.md"
-  ]
+  "workflows": []
 }

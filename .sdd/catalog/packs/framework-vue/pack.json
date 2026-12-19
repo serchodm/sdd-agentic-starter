@@ -23,9 +23,8 @@
   "skills": [
     "skills/vue-patterns",
     "skills/nuxt4-patterns",
-    "skills/ui-to-vue"
+    "skills/ui-to-vue",
+    "skills/vue-review"
   ],
-  "workflows": [
-    "commands/vue-review.md"
-  ]
+  "workflows": []
 }

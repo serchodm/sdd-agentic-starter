@@ -15,11 +15,10 @@
   ],
   "skills": [
     "skills/dart-flutter-patterns",
-    "skills/flutter-dart-code-review"
+    "skills/flutter-dart-code-review",
+    "skills/flutter-build",
+    "skills/flutter-review",
+    "skills/flutter-test"
   ],
-  "workflows": [
-    "commands/flutter-build.md",
-    "commands/flutter-review.md",
-    "commands/flutter-test.md"
-  ]
+  "workflows": []
 }

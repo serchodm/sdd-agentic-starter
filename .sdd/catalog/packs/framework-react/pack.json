@@ -25,11 +25,10 @@
     "skills/react-patterns",
     "skills/react-performance",
     "skills/react-testing",
-    "skills/frontend-patterns"
+    "skills/frontend-patterns",
+    "skills/react-build",
+    "skills/react-review",
+    "skills/react-test"
   ],
-  "workflows": [
-    "commands/react-build.md",
-    "commands/react-review.md",
-    "commands/react-test.md"
-  ]
+  "workflows": []
 }

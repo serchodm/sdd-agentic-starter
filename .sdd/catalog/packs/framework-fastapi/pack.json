@@ -17,9 +17,8 @@
     "agents/fastapi-reviewer.md"
   ],
   "skills": [
-    "skills/fastapi-patterns"
+    "skills/fastapi-patterns",
+    "skills/fastapi-review"
   ],
-  "workflows": [
-    "commands/fastapi-review.md"
-  ]
+  "workflows": []
 }
