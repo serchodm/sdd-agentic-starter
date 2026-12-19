@@ -115,7 +115,7 @@ class WorkspacePaths:
 @dataclass(frozen=True)
 class PlannedFile:
     """Single deterministic file planned for preflight check and write."""
-    rel_path: str; content: bytes; sha256: str; owner: str; kind: Literal["agent", "skill", "rule", "workflow"]
+    rel_path: str; content: bytes; sha256: str; owner: str; kind: Literal["agent", "skill", "rule"]
 
 def _normalize_lf(text: str) -> str:
     return text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
@@ -239,11 +239,21 @@ def _resolve_builders(
         key=lambda item: item["name"],
     )
 
+def _ensure_skill_frontmatter(content: str, slug: str) -> str:
+    """Ensure YAML frontmatter contains `name: <slug>` when redirecting legacy workflows to skills."""
+    lines = _normalize_lf(content).split("\n")
+    if lines and lines[0].rstrip() == "---":
+        if (close_idx := next((i for i in range(1, len(lines)) if lines[i].rstrip() == "---"), None)) is not None:
+            if any(not ln[:1].isspace() and ":" in ln and ln.partition(":")[0].rstrip() == "name" for ln in lines[1:close_idx]):
+                return "\n".join(lines)
+            return "\n".join([lines[0], f"name: {slug}", *lines[1:]])
+    return f"---\nname: {slug}\ndescription: Skill {slug}.\n---\n" + "\n".join(lines)
+
 def _build_materialization_plan(
     paths: WorkspacePaths, builders: Sequence[BuilderSpec], tech_stack: str, resolved_packs: Sequence[ResolvedPackAssets]
 ) -> tuple[dict[str, PlannedFile], list[str], list[str], list[str]]:
     desired: dict[str, PlannedFile] = {}
-    def add(rel: str, data: bytes, owner: str, kind: Literal["agent", "skill", "rule", "workflow"]) -> None:
+    def add(rel: str, data: bytes, owner: str, kind: Literal["agent", "skill", "rule"]) -> None:
         if rel in desired: raise CollisionError(f"Materialization collision on '{rel}' between '{desired[rel].owner}' and '{owner}'.")
         desired[rel] = PlannedFile(rel, data, hashlib.sha256(data).hexdigest(), owner, kind)
     def asset_bytes(src: pathlib.Path, marker: str) -> bytes:
@@ -269,8 +279,13 @@ def _build_materialization_plan(
         for slug, skill_dir in assets.skill_dirs:
             for rel_posix, src in _iter_skill_files(skill_dir):
                 add(f".agents/skills/{slug}/{rel_posix}", asset_bytes(src, marker), owner, "skill")
-        for src_files, prefix, kind in ((assets.rule_files, f".agents/pack-rules/{pack_name}", "rule"), (assets.workflow_files, ".agents/workflows", "workflow")):
-            for src in src_files: add(f"{prefix}/{src.name}", asset_bytes(src, marker), owner, kind)
+        for src in assets.rule_files:
+            add(f".agents/pack-rules/{pack_name}/{src.name}", asset_bytes(src, marker), owner, "rule")
+        for src in assets.workflow_files:
+            if not src.stem or src.stem.startswith("."):
+                raise InvalidManifestError(f"Invalid legacy workflow slug for '{src.name}' in pack '{pack_name}'.")
+            adapted = _ensure_skill_frontmatter(_read_utf8(src), src.stem)
+            add(f".agents/skills/{src.stem}/SKILL.md", _normalize_lf(inject_generated_header(adapted, marker)).encode("utf-8"), owner, "skill")
     return desired, builder_names, sorted(specialist_names), sorted(pack_agent_names)
 
 def _prepare_plan(

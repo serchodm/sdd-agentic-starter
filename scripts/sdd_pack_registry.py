@@ -110,7 +110,7 @@ class PackManifest:
     rules: tuple[str, ...]
     specialists: tuple[str, ...]
     skills: tuple[str, ...]
-    workflows: tuple[str, ...]
+    workflows: tuple[str, ...] = ()
     targets: tuple[str, ...] = ()
     upstream: dict[str, Any] | None = None
 
@@ -150,7 +150,8 @@ def load_pack_manifest(pack_dir: Path) -> PackManifest:
         _require_nonempty_str(data.get(req_str), f"Field '{req_str}' in {manifest_path}", InvalidManifestError)
     if not isinstance(description := data.get("description"), str):
         raise InvalidManifestError(f"Field 'description' must be a string in {manifest_path}.")
-    lists = {k: _validate_str_list(data, k, manifest_path) for k in ("requires", "rules", "specialists", "skills", "workflows")}
+    lists = {k: _validate_str_list(data, k, manifest_path) for k in ("requires", "rules", "specialists", "skills")}
+    workflows = _validate_str_list(data, "workflows", manifest_path) if "workflows" in data else ()
     targets = _validate_str_list(data, "targets", manifest_path) if "targets" in data else ()
     upstream = data.get("upstream")
     if "upstream" in data:
@@ -163,6 +164,7 @@ def load_pack_manifest(pack_dir: Path) -> PackManifest:
         pack_id=data["id"],
         family=data["family"],
         description=description,
+        workflows=workflows,
         targets=targets,
         upstream=upstream,
         **lists,

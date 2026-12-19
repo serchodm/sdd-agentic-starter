@@ -354,6 +354,7 @@ def apply_plan_transactionally(
                 if disk.is_file(): journal.backup_file(disk, f"files/{rel}"); disk.unlink(); deleted.append(disk)
             _prune_empty_dirs(ws_paths.skills_dir, deleted, False, journal)
             _prune_empty_dirs(ws_paths.pack_rules_dir, deleted, True, journal)
+            _prune_empty_dirs(ws_paths.root / ".agents" / "workflows", deleted, True, journal)
             for rel, planned in sorted(desired.items()):
                 disk = _resolve_safe_rel_path(ws_paths.root, rel)
                 if disk.is_symlink(): raise ManualModificationConflictError(f"Refusing overwrite of symlink '{rel}'.")

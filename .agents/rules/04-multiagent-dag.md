@@ -14,5 +14,5 @@
 - **DoR obligatoria por tarea:** (1) agente asignado (`owner`), (2) rutas físicas exactas, (3) sección/contrato exacto en `02-tech-spec.md`, (4) comando DoD determinista pre-probado (ej. `pytest tests/unit/domain -q`).
 
 ## 3. Despacho y Sincronización
-- Depositar tickets en `.agent-inbox/<agente>/` vía `opsx-delegate` e invocar con `invoke_subagent` / `runSubAgent`.
+- Depositar tickets en `.agent-inbox/<agente>/` vía `opsx-delegate` e invocar con `invoke_subagent` / `runSubAgent`, o despachar oleadas nativas paralelas vía `/swarm-continue` (`swarm` en Antigravity).
 - En `[PARALLEL]`, despachar concurrentemente y esperar reactivamente (sin polling) a que todos terminen en verde antes de abrir el bloque `[SEQUENTIAL]`.

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-11-17T17:11:57.474455+00:00",
-  "content_digest": "3819e83175b120a286af000d39688baed443d436afeb1557f3e7069f5d084fb7",
+  "timestamp": "2026-12-19T23:04:00.513075+00:00",
+  "content_digest": "38f31dc770901c7856c1ab3487a38418e2f099f323f639e07d8c634bacab8863",
   "stack_approved": false,
   "gate00_approved": false,
   "preset": "compact",
@@ -54,7 +54,7 @@
       "kind": "agent"
     },
     ".agents/agents/orchestrator.md": {
-      "sha256": "7f4a7f5194870f667c8ce2816cbeacc06441045ec27e2668445598b1e0a5f819",
+      "sha256": "6d2aa0d88bc52ffde09db56204e7124b8819a70d638b12eda9c41aa9097c3f4b",
       "owner": "core",
       "kind": "agent"
     },
