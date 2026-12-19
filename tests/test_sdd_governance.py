@@ -157,26 +157,32 @@ class TestSDDGovernance(unittest.TestCase):
         self.assertIsNotNone(build_pr_compare_url("github", "develop", "feat/FEAT-100"))
 
     def test_fwk020_core_security_audit_and_l4_upgrades(self) -> None:
-        """CA-2001 & CA-2002: 15 Core skills, sdd-security-audit + 4 L4 references."""
+        """CA-2001/2002 & FWK-022 CA-2201..2206: 28 Core skills, 0 workflows/, frontmatter <220c, swarm-continue & L4 refs."""
         skills_dir = ROOT_DIR / ".agents" / "skills"
+        self.assertFalse((ROOT_DIR / ".agents" / "workflows").exists(), "Retired .agents/workflows/ must not exist")
         core_skills = sorted(p.name for p in skills_dir.iterdir() if p.is_dir() and not p.name.startswith("."))
-        self.assertEqual(len(core_skills), 15, f"Expected 15 Core skills, got {len(core_skills)}: {core_skills}")
+        self.assertEqual(len(core_skills), 28, f"Expected 28 Core skills, got {len(core_skills)}: {core_skills}")
+        for slug in core_skills:
+            fm_lines = (skills_dir / slug / "SKILL.md").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(fm_lines[0].strip(), "---", f"{slug}: missing YAML frontmatter start")
+            fm = {k.strip(): v.strip() for ln in fm_lines[1:fm_lines.index("---", 1)] if ":" in ln for k, _, v in [ln.partition(":")]}
+            self.assertEqual(fm.get("name"), slug, f"{slug}: frontmatter name mismatch ({fm.get('name')!r})")
+            self.assertTrue(0 < len(fm.get("description", "")) < 220, f"{slug}: description len not in (0, 220)")
+        sc_path = skills_dir / "swarm-continue" / "SKILL.md"
+        sc_text = sc_path.read_text(encoding="utf-8")
+        self.assertLessEqual(len(sc_text.splitlines()), 45)
+        self.assertLessEqual(sc_path.stat().st_size, 3000)
+        for tok in ("verify-gates", "sdd_dag.py", 'workspace:"share"', 'workspace:"inherit"', "DO NOT call read_board", "approve-gate", "RN-SDD-CONTEXT-SEMAPHORE", "invoke_subagent"):
+            self.assertIn(tok, sc_text, f"swarm-continue/SKILL.md missing contract token: {tok!r}")
         sec_dir = skills_dir / "sdd-security-audit"
         self.assertLessEqual(len((sec_dir / "SKILL.md").read_text(encoding="utf-8").splitlines()), 45)
         for ref in ("stride-threat-model.md", "owasp-asvs-checklist.md"):
-            rp = sec_dir / "references" / ref
-            self.assertTrue(rp.is_file() and rp.stat().st_size > 0, f"Missing/empty {rp}")
+            self.assertTrue((rp := sec_dir / "references" / ref).is_file() and rp.stat().st_size > 0, f"Missing/empty {rp}")
         self.assertIn("sdd-security-audit", (skills_dir / "pipeline-run" / "SKILL.md").read_text(encoding="utf-8"))
         self.assertIn("sdd-security-audit/SKILL.md", (ROOT_DIR / ".agents" / "rules" / "05-security-and-secrets.md").read_text(encoding="utf-8"))
-        for slug, ref_file in (
-            ("sdd-silent-failure-audit", "polyglot-silent-failures.md"),
-            ("sdd-test-quality-audit", "anti-mocking-and-mutation.md"),
-            ("sdd-execution-guardrails", "worktree-lifecycle.md"),
-            ("search-first", "reuse-vs-build-matrix.md"),
-        ):
+        for slug, ref_file in (("sdd-silent-failure-audit", "polyglot-silent-failures.md"), ("sdd-test-quality-audit", "anti-mocking-and-mutation.md"), ("sdd-execution-guardrails", "worktree-lifecycle.md"), ("search-first", "reuse-vs-build-matrix.md")):
             self.assertLessEqual(len((skills_dir / slug / "SKILL.md").read_text(encoding="utf-8").splitlines()), 35)
-            rp = skills_dir / slug / "references" / ref_file
-            self.assertTrue(rp.is_file() and rp.stat().st_size > 0, f"Missing/empty {rp}")
+            self.assertTrue((rp := skills_dir / slug / "references" / ref_file).is_file() and rp.stat().st_size > 0, f"Missing/empty {rp}")
 
     def test_fwk020_catalog_pack_references_audit_and_negative_fixtures(self) -> None:
         """CA-2003: 0 findings on all 25 real packs + deterministic R0..R4 failure on corrupt fixture."""

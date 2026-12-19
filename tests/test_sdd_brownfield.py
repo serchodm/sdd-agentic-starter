@@ -320,7 +320,7 @@ class TestSddBrownfieldSecurityAndSanitization(unittest.TestCase):
 
 
 class TestSddBrownfieldCliAndFrameworkBudget(unittest.TestCase):
-    """CA-1504: CLI dispatch (`sdd_cli.py adopt`), compact workflow, .agents/ budget, and <=500L ceiling."""
+    """CA-1504: CLI dispatch (`sdd_cli.py adopt`), compact skill, .agents/ budget, and <=500L ceiling."""
 
     def test_ca1504_cli_adopt_json_and_help(self) -> None:
         help_root = _run_cli("--help")
@@ -352,10 +352,11 @@ class TestSddBrownfieldCliAndFrameworkBudget(unittest.TestCase):
             self.assertTrue((repo / "specs" / "BACKLOG.md").is_file())
 
     def test_ca1504_workflow_compact_token_budget_and_500_line_ceiling(self) -> None:
-        wf_path = ROOT_DIR / ".agents" / "workflows" / "brownfield-adopt.md"
-        self.assertTrue(wf_path.is_file(), f"Missing workflow: {wf_path}")
-        wf_lines = wf_path.read_text(encoding="utf-8").splitlines()
-        self.assertLessEqual(len(wf_lines), 25, f"brownfield-adopt.md exceeded 25 lines ({len(wf_lines)})")
+        skill_path = ROOT_DIR / ".agents" / "skills" / "brownfield-adopt" / "SKILL.md"
+        self.assertTrue(skill_path.is_file(), f"Missing skill: {skill_path}")
+        self.assertFalse((ROOT_DIR / ".agents" / "workflows" / "brownfield-adopt.md").exists())
+        skill_lines = skill_path.read_text(encoding="utf-8").splitlines()
+        self.assertLessEqual(len(skill_lines), 25, f"brownfield-adopt/SKILL.md exceeded 25 lines ({len(skill_lines)})")
 
         md_bytes = sum(p.stat().st_size for p in (ROOT_DIR / ".agents").rglob("*.md") if p.is_file() and "references" not in p.parts)
         self.assertLess(md_bytes, 100_000, f".agents/ markdown exceeded 100KB ({md_bytes}B)")

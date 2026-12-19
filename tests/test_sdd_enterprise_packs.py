@@ -245,10 +245,12 @@ class TestSddEnterprisePacks(unittest.TestCase):
             self.assertIn(pruned_rule, pruning_text)
 
     def test_ca2008_catalog_inventory_attribution_and_importer_preservation(self) -> None:
-        """CA-2008: 25 packs (86 skills), uniform upstream/licenses, 1:1 notices, offline importer & fail-closed."""
+        """CA-2008 & FWK-022 CA-2203: 25 packs (109 skills, 0 workflows), uniform upstream/licenses, 1:1 notices, offline importer & fail-closed."""
         registry = load_catalog_registry(REAL_PACKS_DIR)
         self.assertEqual(len(registry), 25)
-        self.assertEqual(sum(len(m.skills) for m in registry.values()), 86)
+        self.assertEqual(sum(len(m.skills) for m in registry.values()), 109)
+        self.assertEqual(sum(len(m.workflows) for m in registry.values()), 0)
+        self.assertEqual(list(REAL_PACKS_DIR.glob("*/workflows")), [])
 
         upstream_md = (ROOT_DIR / ".sdd" / "catalog" / "UPSTREAM.md").read_text(encoding="utf-8")
         notices_md = (ROOT_DIR / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
