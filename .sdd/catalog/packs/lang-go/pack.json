@@ -21,11 +21,10 @@
   ],
   "skills": [
     "skills/golang-patterns",
-    "skills/golang-testing"
+    "skills/golang-testing",
+    "skills/go-build",
+    "skills/go-review",
+    "skills/go-test"
   ],
-  "workflows": [
-    "commands/go-build.md",
-    "commands/go-review.md",
-    "commands/go-test.md"
-  ]
+  "workflows": []
 }

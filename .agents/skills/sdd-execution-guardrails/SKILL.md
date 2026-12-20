@@ -1,6 +1,6 @@
 ---
 name: sdd-execution-guardrails
-description: Guardrails operativos promovidos de continuous-learning-v2 para entorno Python en Windows, aislamiento en Git Worktrees (.worktrees/), verificación de rama antes de commit/push y respeto de sign-off humano en Gates S0/1–3.
+description: Enforces operational guardrails for deterministic Python execution on Windows (uv run python), Git Worktree isolation (.worktrees/), non-main branch verification, and human sign-off on Gates S0 and 1-3.
 ---
 
 # Skill: `sdd-execution-guardrails`

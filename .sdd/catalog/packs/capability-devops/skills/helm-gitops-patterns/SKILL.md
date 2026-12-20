@@ -16,7 +16,7 @@ Activate this skill whenever a Work Item (`FEAT-XXX`, `CR-XXX`, `BUG-XXX`) or Re
 - Configuring ArgoCD `Application` / `ApplicationSet` or Flux `GitRepository` / `Kustomization` / `HelmRelease` reconciliation pipelines.
 - Enforcing drift detection, automated self-healing, sync waves, or fail-closed promotion policies across environments.
 - Designing Kubernetes secret delivery via External Secrets Operator (ESO) or SOPS without ever committing plaintext credentials to Git.
-- Preparing or verifying Kubernetes and GitOps release promotion aligned with `.agents/workflows/gate6-release.md`.
+- Preparing or verifying Kubernetes and GitOps release promotion aligned with `.agents/skills/gate6-release/SKILL.md`.
 
 ## 2. Production Architecture & Patterns
 
@@ -206,7 +206,7 @@ spec:
 - **Gate 4 (`@devops` & `@qa-tester`):**
   - Validate chart linting (`helm lint --strict`), offline template rendering (`helm template`), Kustomize overlay builds, Kubernetes OpenAPI schema conformance (`kubeconform -strict`), and zero plaintext secrets across all rendered manifests.
   - Pair this skill with `kubernetes-patterns` (probes, PDB, RBAC, securityContext), `docker-patterns` (digest-pinned non-root images), `deployment-patterns`, `canary-watch`, `sdd-security-audit`, and `santa-method` dual review when modifying production delivery paths.
-- **Gate 6 Release Alignment (`.agents/workflows/gate6-release.md`):**
+- **Gate 6 Release Alignment (`.agents/skills/gate6-release/SKILL.md`):**
   - Start every production chart/manifest release through `./sdd git release-start --version X.Y.Z` and `./sdd release prepare --version X.Y.Z`, updating Helm `Chart.yaml` (`version`/`appVersion`) and pinned image digests on `release/vX.Y.Z`.
   - Record sync waves, schema/secret prerequisites, drift verification checks, and declarative `git revert` rollback steps inside `specs/releases/REL-vX.Y.Z.md`.
   - Respect human Gate 6 sign-off (`RN-SDD-HUMAN-GATE-OWNERSHIP`) before executing `./sdd release verify --version X.Y.Z --stage finish` and `./sdd git release-finish --version X.Y.Z` (PR to `main`, never direct push). Pin production ArgoCD `targetRevision` or Flux `spec.ref.tag` to the resulting immutable `vX.Y.Z` tag so every cluster state maps 1:1 to an approved `REL-vX.Y.Z.md` dossier.
@@ -221,7 +221,7 @@ spec:
 | Omitting `values.schema.json` or allowing unknown keys | Typo in `values-prod.yaml` silently falls back to unsafe dev defaults. | Require strict `values.schema.json` (`additionalProperties: false`) checked by `helm lint --strict`. |
 | Disabling `prune` or `selfHeal` globally to avoid surprises | Orphaned workloads, leaked ingresses, and undetected manual drift accumulate in prod. | Keep `prune: true` and `selfHeal: true`; scope `Prune=false` exclusively to approved stateful PVCs. |
 | Enabling `force: true` / `Replace=true` on stateful syncs | Destructive pod/PVC recreation and avoidable downtime during schema or field mismatches. | Keep `force: false`, enable `ServerSideApply=true`, and fail closed on immutable field conflicts. |
-| Auto-syncing mutable `main`/`develop` branches straight into prod without Gate 6 | Unapproved changes deploy before `REL-vX.Y.Z.md` human sign-off (violates `.agents/workflows/gate6-release.md`). | Pin prod GitOps targets to immutable `vX.Y.Z` SemVer tags produced after Gate 6 PR merge. |
+| Auto-syncing mutable `main`/`develop` branches straight into prod without Gate 6 | Unapproved changes deploy before `REL-vX.Y.Z.md` human sign-off (violates `.agents/skills/gate6-release/SKILL.md`). | Pin prod GitOps targets to immutable `vX.Y.Z` SemVer tags produced after Gate 6 PR merge. |
 
 ## 5. Deterministic Verification Commands
 

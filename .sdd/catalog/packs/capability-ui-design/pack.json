@@ -12,7 +12,7 @@
     "vendor_lock": "vendor/ui-ux-pro-max/VENDOR.lock.json"
   },
   "specialists": ["agents/ui-ux-designer.md"],
-  "skills": ["skills/sdd-ui-design", "vendor/ui-ux-pro-max"],
-  "workflows": ["workflows/ui-design-review.md"],
+  "skills": ["skills/sdd-ui-design", "vendor/ui-ux-pro-max", "skills/ui-design-review"],
+  "workflows": [],
   "rules": []
 }

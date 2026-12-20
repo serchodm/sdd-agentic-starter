@@ -358,12 +358,15 @@ class TestSDDRelease(unittest.TestCase):
             self.assertEqual(fail_json["overall_status"], "FAIL")
             self.assertEqual(next(c for c in fail_json["checks"] if c["name"] == "changelog")["status"], "FAIL")
 
-        # .agents/ active prompt context budget (< 100 KB / < 25k tokens) & compact workflow
+        # .agents/ active prompt context budget (< 100 KB / < 25k tokens) & compact skill
         md_bytes = sum(p.stat().st_size for p in (ROOT_DIR / ".agents").rglob("*.md") if p.is_file() and "references" not in p.parts)
         self.assertLess(md_bytes, 100_000, f".agents markdown context exceeded 100KB ({md_bytes}B)")
         self.assertLess(md_bytes / 4.0, 25_000, f".agents markdown context exceeded 25k est tokens ({md_bytes / 4.0})")
-        wf_lines = (ROOT_DIR / ".agents" / "workflows" / "gate6-release.md").read_text(encoding="utf-8").splitlines()
-        self.assertLessEqual(len(wf_lines), 25)
+        skill_path = ROOT_DIR / ".agents" / "skills" / "gate6-release" / "SKILL.md"
+        self.assertTrue(skill_path.is_file(), f"Missing skill: {skill_path}")
+        self.assertFalse((ROOT_DIR / ".agents" / "workflows" / "gate6-release.md").exists())
+        skill_lines = skill_path.read_text(encoding="utf-8").splitlines()
+        self.assertLessEqual(len(skill_lines), 25)
 
         # Strict <= 500-line ceiling on all FWK-014 touched/created Python modules
         for rel in (

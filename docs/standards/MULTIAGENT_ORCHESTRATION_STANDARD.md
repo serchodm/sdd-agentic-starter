@@ -128,7 +128,7 @@ Rige la asignación biunívoca entre la naturaleza de la tarea y el agente espec
 
 | Agente | Archivo de Identidad | Ámbito Autorizado | Herramientas & Quality Gates |
 |---|---|---|---|
-| `@orchestrator` | `.agents/agents/jarvis.md` | `specs/`, `.agents/`, gestión de pipeline | Orquestación, delegación `runSubAgent`, verificación holística |
+| `@orchestrator` | `.agents/agents/orchestrator.md` | `specs/`, `.agents/`, gestión de pipeline | Orquestación, delegación `runSubAgent`, verificación holística |
 | `@db-specialist` | `.agents/agents/db-specialist.md` | `DDBB/scripts/` | PostgreSQL 16, pgvector, DDL versionado, scripts idempotentes |
 | `@back-domain` | `.agents/agents/back-domain.md` | `backend/src/domain/`, `backend/tests/unit/domain/` | Entidades puras, Value Objects, Casos de Uso, pytest |
 | `@back-infra` | `.agents/agents/back-infra.md` | `backend/src/infrastructure/`, `backend/tests/unit/infra/` | Repositorios SQLModel, clientes MCP, conectores externos, pytest |
@@ -162,7 +162,7 @@ Gate 0 (Intake) ──► Gate 1 & 2 (Specs) ──► Gate 3 (DAG) ──► Ga
 
 ---
 
-## 🛡️ 6. Integración del Arnés Ultra-Especialista `affaan-m/ECC` (`search-first`, Revisores de Stack y Puertas GAN/Santa)
+## 🛡️ 6. Invocación de Agent Skills (*Skills-First*) e Integración del Arnés Ultra-Especialista `affaan-m/ECC`
 
 1. **Fase 0 Obligatoria — *Research & Reuse (`search-first`)*:**
    - Antes de diseñar `02-tech-spec.md` o crear nuevos módulos, `@orchestrator` y los subagentes aplican la skill `.agents/skills/search-first/SKILL.md` (y `@code-explorer` / `@spec-miner` / `@code-architect`), consultando primero `docs/knowledge/` para reutilizar o extender contratos existentes antes de construir desde cero.
@@ -172,6 +172,19 @@ Gate 0 (Intake) ──► Gate 1 & 2 (Specs) ──► Gate 3 (DAG) ──► Ga
      - **Revisión por Stack**: `@fastapi-reviewer`, `@python-reviewer`, `@react-reviewer`, `@typescript-reviewer`, `@database-reviewer`, `@rag-pipeline-reviewer`.
      - **Calidad, Seguridad y Rendimiento**: `@security-reviewer`, `@silent-failure-hunter`, `@type-design-analyzer`, `@code-simplifier`, `@performance-optimizer`, `@a11y-architect`.
      - **Build, Testing y Verificación Adversaria**: `@build-error-resolver`, `@e2e-runner`, `@tdd-guide`, `@gan-evaluator`, `@conversation-analyzer`.
-3. **Puertas de Verificación Adversaria (`/gan-build` & `/santa-loop`) y Aprendizaje Continuo (`/learn` & `/evolve`):**
-   - **Construcción iterativa intra-bloque (`/gan-build`):** Para bloques complejos durante Gate 4, `@orchestrator` emplea la separación Generador $\neq$ Evaluador (`@gan-evaluator` con rúbrica ponderada $\ge 8.5/10$).
-   - **Certificación binaria en fronteras de Gate (`/santa-loop`):** Para specs/entregables de alto riesgo o gran volumen/riesgo de contaminación de contexto en `Pre-Gate 2`, cierre de `Gate 4` (tras checks deterministas DoD en verde) y cierre de `Gate 5` (docs bilingües 0DD), `@orchestrator` ejecuta la doble verificación independiente del *Santa Method* (*Checking It Twice*: 2 revisores frescos en paralelo con idéntica rúbrica binaria y veredicto `NICE + NICE`), consolidando los instintos aprendidos mediante `continuous-learning-v2`.
+3. **Invocación Unificada de Agent Skills (*Skills-First*, `.agents/skills/<slug>/SKILL.md`):**
+   - Todos los procedimientos operativos del framework (`28` Core Agent Skills activas por defecto en la plantilla base, más las skills materializadas desde `.sdd/catalog/packs/` al activar Stack Packs) se invocan directamente mediante `/<slug>` resuelto bajo `.agents/skills/<slug>/SKILL.md` con *progressive disclosure*, sustituyendo de forma unificada a los antiguos workflows retirados:
+     - **Reanudación y Cierre de Sesión B (`/continue`, `/swarm-continue`, `/gate5`, `/checkpoint`):**
+       - `/continue` (`.agents/skills/continue/SKILL.md`): reanudación estándar de `@orchestrator` por oleadas `invoke_subagent` leyendo únicamente `.agents/ACTIVE_STATE.md` y los `Mandatory Context Files`.
+       - `/swarm-continue` (`.agents/skills/swarm-continue/SKILL.md`): reanudación atómica en un paso de Sesión B (`Gate 4` DAG o `Gate 5` 0DD) mediante enjambre nativo `swarm` de Antigravity —despachando autores paralelos en `workspace: "share"` acotados a su `Write-Set` sin mutar sellos ni estado del coordinador, integrando commits en rama no-`main` antes de `kill`, ejecutando verificadores independientes en `workspace: "inherit"` y re-sellando `03-tasks.md` con `sdd approve-gate` en cada barrera de oleada—, con degradación limpia (*fallback*) a `/opsx-delegate` + `invoke_subagent` cuando `swarm` no está disponible.
+       - `/gate5` (`.agents/skills/gate5/SKILL.md`): ejecución aislada de `@documentator` para documentación viva bilingüe 0DD, trazabilidad, captura condicional de instintos, cierre `Done` en backlog, reseteo a `IDLE` y sincronización Git fuera de `main`.
+       - `/checkpoint` (`.agents/skills/checkpoint/SKILL.md`): guardado determinista del relevo en `.agents/ACTIVE_STATE.md` (`<= 4` `Mandatory Context Files`).
+     - **Delegación, Recogida y Orquestación Integral (`/opsx-delegate`, `/opsx-pickup`, `/pipeline-run`):**
+       - `/opsx-delegate` (`.agents/skills/opsx-delegate/SKILL.md`): auditoría DoR, verificación `sdd verify-gates`, creación opcional de worktree aislado (`sdd_git.py worktree-create`) y despacho atómico en `.agent-inbox/<agent>/`.
+       - `/opsx-pickup` (`.agents/skills/opsx-pickup/SKILL.md`): recogida *fail-closed* de tickets en `.agent-inbox/<agent>/`, auditoría de fronteras `sdd:ownership-map` y `RN-SDD-IMMUTABLE-DONE`, implementación en worktree activo y verificación DoD.
+       - `/pipeline-run` (`.agents/skills/pipeline-run/SKILL.md`): orquestación de punta a punta de Gate 4 y Gate 5 para un Work Item aprobado (`FEAT`/`CR`/`BUG`/`HOTFIX`), enlazando auditorías Capa 1 (`sdd-{spec-compliance,silent-failure,test-quality,security}-audit`), Capa 2 (`santa-method`) y `/swarm-continue`.
+     - **Operación, Reparación, Auditoría y Release (`/brownfield-adopt`, `/bug-fast-track`, `/build-fix`, `/harness-audit`, `/gate6-release`):** procedimientos operativos bajo `.agents/skills/<slug>/SKILL.md` para adopción incremental brownfield, reparación rápida `Red-Fix-Green`, corrección quirúrgica de compilación/tests, auditoría read-only del arnés (`0` colisiones de slug y validación de estructura Skills-First) y preparación PR-first de releases `Gate 6`.
+4. **Puertas de Verificación Adversaria (`/gan-build` & `/santa-loop`) y Aprendizaje Continuo (`/learn` & `/evolve`):**
+   - **Construcción iterativa intra-bloque (`/gan-build`, `.agents/skills/gan-build/SKILL.md`):** Para bloques complejos durante Gate 4, `@orchestrator` emplea la separación Generador $\neq$ Evaluador (`@gan-evaluator` con rúbrica ponderada $\ge 8.5/10$, definida en `.agents/skills/gan-style-harness/SKILL.md`).
+   - **Certificación binaria en fronteras de Gate (`/santa-loop`, `.agents/skills/santa-loop/SKILL.md`):** Para specs/entregables de alto riesgo o gran volumen/riesgo de contaminación de contexto en `Pre-Gate 2`, cierre de `Gate 4` (tras checks deterministas DoD en verde) y cierre de `Gate 5` (docs bilingües 0DD), `@orchestrator` ejecuta la doble verificación independiente del *Santa Method* (`.agents/skills/santa-method/SKILL.md`, *Checking It Twice*: 2 revisores frescos en paralelo —aislados con `DO NOT call read_board` en enjambre `swarm`— con idéntica rúbrica binaria y veredicto `NICE + NICE`).
+   - **Aprendizaje continuo (`/learn` & `/evolve`):** Captura atómica de lecciones en `.agents/instincts.json` mediante `.agents/skills/learn/SKILL.md` (`sdd_instincts.py record`) y promoción revisada por humano de clusters convergentes (`confidence >= 0.75`) mediante `.agents/skills/evolve/SKILL.md`, consolidados bajo `.agents/skills/continuous-learning-v2/SKILL.md`.

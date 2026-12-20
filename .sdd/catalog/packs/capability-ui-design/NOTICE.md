@@ -23,7 +23,7 @@ The following upstream contents are explicitly **excluded and discarded**:
 ## 3. Provenance Separation from `affaan-m/ecc`
 
 - `capability-ui-design` is a standalone, non-ECC SDD capability pack located outside `STACK_PACKS` in `scripts/sdd_catalog_import.py`.
-- Its SDD-authored artefacts (`pack.json`, `NOTICE.md`, `agents/ui-ux-designer.md`, `skills/sdd-ui-design/SKILL.md`, `workflows/ui-design-review.md`) and its vendorized upstream assets (`vendor/ui-ux-pro-max/`) are **not** sourced from `affaan-m/ecc` and must never be attributed to ECC or modified by `scripts/sdd_catalog_import.py`.
+- Its SDD-authored artefacts (`pack.json`, `NOTICE.md`, `agents/ui-ux-designer.md`, `skills/sdd-ui-design/SKILL.md`, `skills/ui-design-review/SKILL.md`) and its vendorized upstream assets (`vendor/ui-ux-pro-max/`) are **not** sourced from `affaan-m/ecc` and must never be attributed to ECC or modified by `scripts/sdd_catalog_import.py`.
 - Accessibility and frontend quality assets from ECC (`@a11y-architect`, `design-system`, `accessibility`, `browser-qa`, etc.) remain governed independently inside `.sdd/catalog/packs/capability-web-frontend/`.
 
 ## 4. Offline Operation & Zero-Telemetry Policy
