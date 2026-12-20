@@ -119,7 +119,7 @@ flowchart TD
 
 ### Bloque D: Auditoría Integral Gate 4 (Capa 1 Determinista + Capa 2 Semántica) [SEQUENTIAL: AFTER BLOCK_C]
 
-- [ ] `T-11` [`@qa-tester`] `[SEQUENTIAL: AFTER BLOCK_C]`: Ejecutar la certificación completa de `Gate 4`: **Capa 1 Determinista** (`uv run python -m unittest discover -s tests -v`, `uv run python scripts/sdd_cli.py ci-verify --mode framework` con sus `13` checks en `PASS`, `verify_architecture_boundaries.py` y `sdd_healthcheck.py`) seguida de **Capa 2 Semántica** (`/santa-loop` con rúbrica `GATE_4` y `2` revisores frescos aislados hasta veredicto unánime `NICE + NICE`).
+- [x] `T-11` [`@qa-tester`] `[SEQUENTIAL: AFTER BLOCK_C]`: Ejecutar la certificación completa de `Gate 4`: **Capa 1 Determinista** (`uv run python -m unittest discover -s tests -v`, `uv run python scripts/sdd_cli.py ci-verify --mode framework` con sus `13` checks en `PASS`, `verify_architecture_boundaries.py` y `sdd_healthcheck.py`) seguida de **Capa 2 Semántica** (`/santa-loop` con rúbrica `GATE_4` y `2` revisores frescos aislados hasta veredicto unánime `NICE + NICE`).
   - *Zona Ownership Map*: `N/A`
   - *Write-Set*: `N/A`
   - *Contrato de referencia*: `02-tech-spec.md` §5, §6.1, §6.2, §7 (`RF-2209`, `CA-2209`)
