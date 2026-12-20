@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.6.0] - 2026-12-20
+
+### Framework
+- **FWK-022**: Unificación Skills-First en Antigravity (28 Core + 109 Pack Skills), /swarm-continue y Poda Transaccional en sdd sync (v1.6.0) (RFC-012)
+
 ## [v1.5.1] - 2026-12-17
 
 ### Framework
