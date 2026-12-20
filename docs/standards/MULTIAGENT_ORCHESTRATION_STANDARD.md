@@ -128,7 +128,7 @@ Rige la asignación biunívoca entre la naturaleza de la tarea y el agente espec
 
 | Agente | Archivo de Identidad | Ámbito Autorizado | Herramientas & Quality Gates |
 |---|---|---|---|
-| `@orchestrator` | `.agents/agents/jarvis.md` | `specs/`, `.agents/`, gestión de pipeline | Orquestación, delegación `runSubAgent`, verificación holística |
+| `@orchestrator` | `.agents/agents/orchestrator.md` | `specs/`, `.agents/`, gestión de pipeline | Orquestación, delegación `runSubAgent`, verificación holística |
 | `@db-specialist` | `.agents/agents/db-specialist.md` | `DDBB/scripts/` | PostgreSQL 16, pgvector, DDL versionado, scripts idempotentes |
 | `@back-domain` | `.agents/agents/back-domain.md` | `backend/src/domain/`, `backend/tests/unit/domain/` | Entidades puras, Value Objects, Casos de Uso, pytest |
 | `@back-infra` | `.agents/agents/back-infra.md` | `backend/src/infrastructure/`, `backend/tests/unit/infra/` | Repositorios SQLModel, clientes MCP, conectores externos, pytest |

@@ -15,7 +15,7 @@
 | [`RFC-009`](./rfcs/RFC-009-portfolio-finops-multiservice.md) | Portfolio / Épicas, FinOps Agéntico y Contratos Multi-Servicio (`v1.4.0`) | v1 | Aceptado | 2026-11-21 |
 | [`RFC-010`](./rfcs/RFC-010-skills-governance-and-enterprise-packs.md) | Gobernanza Core L4/L5 (`sdd-security-audit` + `references/`) y Expansión de Packs Enterprise (`v1.5.0`) | v1 | Implementado / Done | 2026-11-24 |
 | [`RFC-011`](./rfcs/RFC-011-gate-seal-state-sync.md) | Sincronización Determinista de Flags de Aprobación y Estado en `sdd approve-gate` (`FWK-021`) | v1 | Implementado / Done | 2026-12-17 |
-| [`RFC-012`](./rfcs/RFC-012-antigravity-skills-and-swarm-continue.md) | Unificación *Skills-First* en Antigravity, Orquestación Nativa `/swarm-continue` y Poda Transaccional en `sdd sync` (`v1.6.0`) | v1 | Aceptado | 2026-12-18 |
+| [`RFC-012`](./rfcs/RFC-012-antigravity-skills-and-swarm-continue.md) | Unificación *Skills-First* en Antigravity, Orquestación Nativa `/swarm-continue` y Poda Transaccional en `sdd sync` (`v1.6.0`) | v1 | Implementado / Done | 2026-12-18 |
 
 ## Work Items
 
@@ -42,6 +42,6 @@
 | `FWK-019` | RFC-009 | Multi-Servicio / Monorepo y Verificador de Contratos Compartidos (`sdd contracts`) | P1 | FWK-017 | [ ] | [ ] | [ ] | [ ] | [ ] | Backlog |
 | `FWK-020` | RFC-010 | Gobernanza Core (`sdd-security-audit` + `references/` L4), Saneamiento ECC y Expansión de Packs Enterprise (`v1.5.0`) | P0 | — | [x] | [x] | [x] | [x] | [x] | Done |
 | `FWK-021` | RFC-011 | Sincronización de Flags Booleanos (`gate_1..3_approved`, `approved_by_human`) y Estado `IN_PROGRESS` en `sdd approve-gate` | P0 | FWK-010 | [x] | [x] | [x] | [x] | [x] | Done |
-| `FWK-022` | RFC-012 | Unificación *Skills-First* en Antigravity (`28` Core + `109` Pack Skills), `/swarm-continue` y Poda Transaccional en `sdd sync` (`v1.6.0`) | P0 | FWK-020, FWK-021 | [x] | [x] | [x] | [ ] | [ ] | In Progress |
+| `FWK-022` | RFC-012 | Unificación *Skills-First* en Antigravity (`28` Core + `109` Pack Skills), `/swarm-continue` y Poda Transaccional en `sdd sync` (`v1.6.0`) | P0 | FWK-020, FWK-021 | [x] | [x] | [x] | [x] | [x] | Done |
 
 *Estados: `Candidate` → `Backlog` → `In Progress` → `In Review` → `Done`. Los items de un RFC solo pasan a `In Progress` tras su aceptación.*

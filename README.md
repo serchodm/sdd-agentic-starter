@@ -5,10 +5,10 @@
 **Governance-First, Multi-Agent, Stack-Agnostic Software Delivery Architecture**
 
 [![Governance](https://img.shields.io/badge/Governance-Gate_S0_to_Gate_6-blue)](#sdd-lifecycle-en)
-[![Release](https://img.shields.io/badge/Release-v1.5.1-teal)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/Release-v1.6.0-teal)](CHANGELOG.md)
 [![Base Agents](https://img.shields.io/badge/Base_Agents-9_Active_+_19_Opt--In-purple)](#agent-squad-en)
 [![Stack Packs](https://img.shields.io/badge/Stack_Packs-25_Packs_(30_Specialists)-emerald)](#stack-packs-en)
-[![Skills & Workflows](https://img.shields.io/badge/Skills_%26_Workflows-15_Core_Skills_%7C_15_Workflows-orange)](#skills-workflows-en)
+[![Agent Skills](https://img.shields.io/badge/Agent_Skills-28_Core_%7C_109_Pack-orange)](#skills-workflows-en)
 [![Security](https://img.shields.io/badge/Hooks-Fail--Closed_PreToolUse-red)](#rfc003-hardening-en)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green)](#credits-en)
 
@@ -46,8 +46,8 @@ Key principles:
 1. **Zero Code Without Approved Specs (`RN-SDD-GATE-S0-STACK-LOCK` & `RN-SDD-GATE2-CODE-LOCK`):** Production edits fail closed when `specs/STACK.md` or the active work item's `Gate 1/2/3` sign-offs are missing.
 2. **Immutable Done History (`RN-SDD-IMMUTABLE-DONE`):** Once a feature reaches `Done`, `specs/features/FEAT-XXX-*/` becomes read-only; evolutions require a `1:1` Change Request (`specs/changes/CR-XXX-*/`).
 3. **Zero Documentation Debt (`RN-SDD-0DD`):** No work item reaches `Done` until `@documentator` synchronizes `docs/es/`, `docs/en/`, `docs/knowledge/`, `domains/`, and `docs/traceability/TRACEABILITY-MATRIX.md`.
-4. **Compact Starter Context:** Only **9 active base agents**, **8 governance rules**, and **15 core skills** (with on-demand `references/` playbooks) load by default; **25 opt-in stack packs** (**86** catalogue skills = **101** total skills), **19 opt-in specialists**, and `domains/` cards materialize strictly on demand.
-5. **Release, Brownfield, Portfolio & Enterprise Governance (`v1.2.0`–`v1.5.1`):** Supports PR-first `Gate 6` release readiness (`./sdd release`), portable CI-agnostic checks (`./sdd ci-verify`), non-destructive brownfield adoption (`./sdd adopt` + `/brownfield-adopt`), *Strangler Fig* `legacy-readonly` zone locking, offline *Spec Drift* detection (`./sdd drift`), Portfolio/Epics roadmap + feature dependency DAGs (`./sdd portfolio`), and `L4/L5` security/enterprise pack governance (`sdd-security-audit`, `R0`–`R4` sanitisation).
+4. **Compact Starter Context:** Only **9 active base agents**, **8 governance rules**, and **28 Core Agent Skills** (unified under `.agents/skills/<slug>/SKILL.md` with on-demand `references/` playbooks and zero legacy `.agents/workflows/`) load by default; **25 opt-in stack packs** (**109** catalogue skills = **137** total skills), **19 opt-in specialists**, and `domains/` cards materialize strictly on demand.
+5. **Release, Brownfield, Portfolio, Enterprise Packs & Skills-First Swarm (`v1.2.0`–`v1.6.0`):** Supports PR-first `Gate 6` release readiness (`./sdd release`), portable CI-agnostic checks (`./sdd ci-verify`), non-destructive brownfield adoption (`./sdd adopt` + `/brownfield-adopt`), *Strangler Fig* `legacy-readonly` zone locking, offline *Spec Drift* detection (`./sdd drift`), Portfolio/Epics roadmap + feature dependency DAGs (`./sdd portfolio`), `L4/L5` security/enterprise pack governance (`sdd-security-audit`, `R0`–`R4` sanitisation), native Session B swarm orchestration (`/swarm-continue`), and transactional retired-file pruning (`sdd_sync_prune.py`).
 
 ---
 
@@ -86,7 +86,7 @@ flowchart LR
 
 ### 3. Hardening, CI-Agnostic Verification, Gate 6 (`v1.2.0`), Brownfield (`v1.3.0`), Portfolio (`v1.4.0`) & Enterprise Packs (`v1.5.0`)
 
-The framework enforces engineering discipline through verifiable Python tooling under `.agents/scripts/` and `scripts/` (`RFC-003`..`RFC-011`):
+The framework enforces engineering discipline through verifiable Python tooling under `.agents/scripts/` and `scripts/` (`RFC-003`..`RFC-012`):
 
 - **Fail-Closed `PreToolUse` & Git Hooks (`RFC-003`–`RFC-005`, `RFC-011`):**
   - `sdd_code_gate_guard.py` & `sdd_gate_seal.py` (`./sdd approve-gate`, `./sdd verify-gates`): Blocks writes to `src/` unless `Gate S0` is approved, `specs/BACKLOG.md` tracks an active `In Progress` work item, `01..03` documents carry valid `[x] Gate 1/2/3 Approved` markers and intact SHA-256 cryptographic gate seals (`gate_seals`), and the target path is not inside a `legacy-readonly` zone; `./sdd approve-gate` atomically propagates `gate_1..3_approved`, promotes `approved_by_human` + `IN_PROGRESS` only when the full `(1, 2, 3)` triad is sealed (keeping partial/brownfield `(1, 2)` seals fail-closed), and syncs linked worktree state plus `.agents/ACTIVE_STATE.md` (`FWK-021`).
@@ -103,7 +103,8 @@ The framework enforces engineering discipline through verifiable Python tooling 
   - `scripts/sdd_brownfield.py` (`./sdd adopt --dry-run|--apply`, `--with-repo-map`) performs 100% offline discovery of manifests, ecosystems, candidate ownership zones, and safe DoD commands, creating non-destructive draft `specs/STACK.md` (with `Gate S0` locked), `docs/knowledge/BROWNFIELD_INVENTORY.md`, and `specs/BACKLOG.md` for `/brownfield-adopt` + `@spec-miner`.
   - `scripts/sdd_drift.py` (`./sdd drift`) detects `UNCOVERED_FILE`, `MISSING_SOURCE_FILE`, `MISSING_SYMBOL`, and `UNLINKED_CODE_DRIFT` offline across `governed` zones and `SRC-###` citations; `sdd:ownership-map` supports `governance: governed | legacy-readonly` (*Strangler Fig* lock enforced by `sdd_code_gate_guard.py`); and `Origin: brownfield-mined` allows light retroactive baselines with mandatory human `Gate 1` & `Gate 2` sign-offs.
 - **Portfolio, Epics (`EPIC-XXX`) & Feature Dependency DAG (`RFC-009` / `FWK-017`, `v1.4.0`):** `scripts/sdd_portfolio.py` (`./sdd portfolio init|status|graph|validate`) manages atomic epic dossiers under `specs/epics/` (`09-epic-roadmap.template.md`), *MoSCoW*/*RICE* prioritisation, deterministic progress rollups, fail-closed feature DAG cycle detection, critical-path calculation, and CI integration (`check_portfolio` in `sdd_ci.py`).
-- **Core `L4/L5` Governance & Enterprise Packs (`RFC-010` / `FWK-020`, `v1.5.0`):** Adds `sdd-security-audit` (STRIDE in `Gate 2` + OWASP Top 10 / ASVS v4+ in `Gate 4`), upgrades 4 Core skills (`sdd-silent-failure-audit`, `sdd-test-quality-audit`, `sdd-execution-guardrails`, `search-first`) to `L4` with on-demand `references/`, enforces deterministic `R0`–`R4` anti-orphan reference auditing (`audit_catalog_pack_references` in `test_sdd_governance.py`), expands the opt-in catalogue to **25 packs / 86 skills** (`101` total skills, `OVER_500=0` across all `.py` files), and enforces fail-closed `api-only`/`spa-only` pruning plus non-ECC pack preservation in `sdd_catalog_import.py`.
+- **Core `L4/L5` Governance & Enterprise Packs (`RFC-010` / `FWK-020`, `v1.5.0`):** Adds `sdd-security-audit` (STRIDE in `Gate 2` + OWASP Top 10 / ASVS v4+ in `Gate 4`), upgrades 4 Core skills (`sdd-silent-failure-audit`, `sdd-test-quality-audit`, `sdd-execution-guardrails`, `search-first`) to `L4` with on-demand `references/`, enforces deterministic `R0`–`R4` anti-orphan reference auditing (`audit_catalog_pack_references` in `test_sdd_governance.py`), expands the opt-in catalogue to **25 packs** (`109` pack skills / `137` total skills after `FWK-022`, `OVER_500=0` across all `.py` files), and enforces fail-closed `api-only`/`spa-only` pruning plus non-ECC pack preservation in `sdd_catalog_import.py`.
+- **Skills-First Unification, `/swarm-continue` & Transactional `sdd sync` Prune (`RFC-012` / `FWK-022`, `v1.6.0`):** Unifies all Core and Pack operational procedures under Antigravity native **Agent Skills** (`.agents/skills/<slug>/SKILL.md`, `28` Core + `109` Pack = `137` total skills, `< 220c` 3rd-person descriptions, zero `.agents/workflows/` and zero `*.bak`), introduces `/swarm-continue` for one-step Session B resumption using native `swarm` (`workspace: "share"`/`"inherit"`, seal protection, `DO NOT call read_board` Santa isolation) with clean `invoke_subagent` fallback, and extracts `scripts/sdd_sync_prune.py` (`245L`) for fail-closed two-source transactional pruning (`LEGACY_WORKFLOW_LF_HASHES`, `- [REMOVE]` / `! [CONFLICT]` / `--force`, empty-dir pruning, and byte-for-byte rollback).
 
 ---
 
@@ -126,7 +127,7 @@ The starter keeps **9 active base agents** loaded by default (`1` default univer
 
 ### 5. Stack Packs & Layer Archetypes
 
-`specs/STACK.md` declares active technologies from **25 Stack Packs** (`.sdd/catalog/packs/`), which materialize **30 dynamic specialists** and **86 specialized pack skills (`SKILL.md`)** along with **12 unique canonical layer archetypes** in `.sdd/catalog/archetypes/` (`cli-tool`, `front-logic`, `front-test`, `front-ui`, `layer-api`, `layer-db`, `layer-domain`, `layer-infra`, `layer-test`, `mobile-app`, `tier-backend`, `tier-frontend`).
+`specs/STACK.md` declares active technologies from **25 Stack Packs** (`.sdd/catalog/packs/`), which materialize **30 dynamic specialists** and **109 specialized pack skills (`SKILL.md`)** along with **12 unique canonical layer archetypes** in `.sdd/catalog/archetypes/` (`cli-tool`, `front-logic`, `front-test`, `front-ui`, `layer-api`, `layer-db`, `layer-domain`, `layer-infra`, `layer-test`, `mobile-app`, `tier-backend`, `tier-frontend`).
 
 - **Languages (`lang-*`):** Python, TypeScript, Go, Rust, Java, C#.
 - **Frameworks (`framework-*`):** FastAPI, Django, Next.js, React, Spring Boot, Angular, Vue, NestJS, Astro, Flutter, React Native.
@@ -138,25 +139,9 @@ The starter keeps **9 active base agents** loaded by default (`1` default univer
 
 ### 6. Base Skills, Workflows, Brownfield & Fast-Track Flows
 
-#### 15 Core Starter Skills (`.agents/skills/`, 4 L4 + `sdd-security-audit` with on-demand `references/`)
-1. `sdd-bootstrap` — Guided Gate S0 stack & ownership configuration (`specs/STACK.md`).
-2. `sdd-change-gate` — Enforces `RN-SDD-IMMUTABLE-DONE` and 1:1 `CR-XXX` creation.
-3. `pipeline-run` — Autonomous DAG lifecycle execution (`Gate 0` -> `Gate 5`).
-4. `opsx-delegate` — Dispatches isolated task tickets with `ALLOWED_FILES` to `.agent-inbox/`.
-5. `opsx-pickup` — Picks up inbox tickets, checks DoR, and verifies DoD.
-6. `search-first` — Consults `docs/knowledge/` and `domains/` before authoring code.
-7. `strategic-compact` — Context hygiene and `/continue` handoff at gate boundaries.
-8. `sdd-silent-failure-audit` — Hunts swallowed exceptions and silent fallback defaults.
-9. `sdd-spec-compliance-audit` — Verifies 1:1 contract parity against `02-tech-spec.md`.
-10. `sdd-test-quality-audit` — Audits tests for assertion quality and tautological mocks.
-11. `santa-method` — Modular dual-reviewer adversarial verification (`Pre-Gate 2`, `Gate 4`, `Gate 5` binary rubrics, fresh isolated reviewers per round, objective risk & volume triggers).
-12. `gan-style-harness` — Generator-evaluator harness for high-complexity deliverables.
-13. `continuous-learning-v2` — Instincts capture and reusable workflow evolution.
-14. `sdd-execution-guardrails` — Operational guardrails for Python on Windows, worktree isolation, branch checks, and human gate ownership.
-15. `sdd-security-audit` — Cross-cutting security governance (`STRIDE` in `Gate 2` + `OWASP Top 10 / ASVS v4+`, IDOR, secrets, SCA/SBOM, PII in `Gate 4`).
-
-#### 15 Slash Command Workflows (`.agents/workflows/`)
-`/pipeline-run` · `/opsx-delegate` · `/opsx-pickup` · `/bug-fast-track` · `/brownfield-adopt` · `/gate6-release` · `/build-fix` · `/checkpoint` · `/continue` · `/gate5` · `/harness-audit` · `/santa-loop` · `/gan-build` · `/learn` · `/evolve`
+#### 28 Core Starter Agent Skills (`.agents/skills/*/SKILL.md`, zero `.agents/workflows/`)
+- **Core Governance & Audits (15, incl. 4 L4 + `sdd-security-audit` with on-demand `references/`):** `sdd-bootstrap` · `sdd-change-gate` · `pipeline-run` · `opsx-delegate` · `opsx-pickup` · `search-first` · `strategic-compact` · `sdd-silent-failure-audit` · `sdd-spec-compliance-audit` · `sdd-test-quality-audit` · `santa-method` · `gan-style-harness` · `continuous-learning-v2` · `sdd-execution-guardrails` · `sdd-security-audit`
+- **Unified Slash-Command Skills (12 migrated from legacy `.agents/workflows/` + 1 new native swarm skill):** `/swarm-continue` · `/bug-fast-track` · `/brownfield-adopt` · `/gate6-release` · `/build-fix` · `/checkpoint` · `/continue` · `/gate5` · `/harness-audit` · `/santa-loop` · `/gan-build` · `/learn` · `/evolve`
 
 #### Fast-Track Bug, Hotfix, Spike, Brownfield & Release Workflows
 - **Scoped Bugs & S1 Hotfixes (`/bug-fast-track`):** `BUG-XXX` and `HOTFIX-XXX` use `specs/bugs/<ID>-<slug>/` (`05-bug-fast-track.template.md` / `07-hotfix-fast-track.template.md`) with `01-bug-report.md`, `02-fix-spec.md`, and `03-tasks.md`, preserving `Gate S0`, `specs/BACKLOG.md` as SSOT, SHA-256 gate seals, `[x] Gate 1/2/3 Approved`, and Test-First (`Red -> Fix -> Green`). Timeboxed PoCs use `specs/spikes/SPIKE-XXX-<slug>/SPIKE_REPORT.md` (`06-spike-report.template.md`).
@@ -198,7 +183,7 @@ uv run python scripts/sdd_cli.py release verify --version X.Y.Z --stage finish
 uv run python scripts/sdd_cli.py portfolio status
 uv run python scripts/sdd_cli.py portfolio validate
 
-# 6. Inspect all CLI subcommands & run the full 185-test offline suite (17 modules)
+# 6. Inspect all CLI subcommands & run the full 193-test offline suite (18 modules)
 uv run python scripts/sdd_cli.py --help
 uv run python -m unittest discover -s tests -v
 ```
@@ -222,15 +207,14 @@ Inside your AI coding session:
 ├── .agents/
 │   ├── agents/                     # 9 active base agents (compiled via STACK.md)
 │   ├── rules/                      # 8 always-on governance rules (00..07)
-│   ├── skills/                     # 15 core starter skills (SKILL.md + on-demand references/)
-│   ├── workflows/                  # 15 slash command workflows (incl. /brownfield-adopt, /gate6-release)
+│   ├── skills/                     # 28 core starter Agent Skills (SKILL.md + on-demand references/)
 │   ├── scripts/                    # Guards (PreToolUse, Strangler Fig), healthcheck, repo-map, token usage
 │   ├── hooks.json                  # PreToolUse & git hook configuration
 │   └── squad.lock.json             # SHA-256 lockfile for materialized packs/specialists
 ├── .sdd/
-│   ├── catalog/                    # Opt-in catalog: 19 universal specialists, 25 packs (86 skills), 12 canonical archetypes
-│   └── framework/                  # Internal framework governance (RFC-001..011, FWK-001..021)
-├── scripts/                        # Unified CLI (sdd_cli.py), ci-verify, release, adopt, drift, portfolio, dag, git
+│   ├── catalog/                    # Opt-in catalog: 19 universal specialists, 25 packs (109 skills), 12 canonical archetypes
+│   └── framework/                  # Internal framework governance (RFC-001..012, FWK-001..022)
+├── scripts/                        # Unified CLI (sdd_cli.py), ci-verify, release, adopt, drift, portfolio, dag, git, sync_prune
 ├── domains/                        # On-demand bounded-context docs & _template/
 ├── specs/
 │   ├── STACK.md                    # Gate S0 technology & ownership contract
@@ -243,7 +227,7 @@ Inside your AI coding session:
 │   ├── spikes/                     # Timeboxed SPIKE-XXX-* reports
 │   └── releases/                   # REL-vX.Y.Z Gate 6 Release Readiness dossiers
 ├── docs/                           # Bilingual guides (es/, en/), knowledge/, standards/, traceability/
-└── tests/                          # 185 offline regression, security, CI, release, brownfield, portfolio & enterprise pack tests (17 modules)
+└── tests/                          # 193 offline regression, security, CI, release, brownfield, portfolio, enterprise pack & sync-prune tests (18 modules)
 ```
 
 ---
@@ -284,8 +268,8 @@ Pilares clave:
 1. **Cero Código sin Especificación Aprobada (`RN-SDD-GATE-S0-STACK-LOCK` y `RN-SDD-GATE2-CODE-LOCK`):** Los hooks bloquean ediciones en `src/` si falta `Gate S0` o las firmas `Gate 1/2/3` del work item activo.
 2. **Inmutabilidad de Features Completadas (`RN-SDD-IMMUTABLE-DONE`):** Al pasar a `Done`, `specs/features/FEAT-XXX-*/` es de solo lectura; cualquier evolución exige un `CR-XXX` independiente (`1:1`).
 3. **Deuda Cero de Documentación (`RN-SDD-0DD`):** Ningún work item cierra en `Done` sin que `@documentator` actualice `docs/es/`, `docs/en/`, `docs/knowledge/`, `domains/` y `docs/traceability/TRACEABILITY-MATRIX.md`.
-4. **Contexto Base Compacto:** Por defecto solo se activan **9 agentes base**, **8 reglas de gobernanza** y **15 skills Core** (con playbooks `references/` bajo demanda); los **25 packs opt-in** (**86** skills de catálogo = **101** skills totales), **19 especialistas opt-in** y las fichas en `domains/` se cargan estrictamente bajo demanda.
-5. **Gobernanza de Release, Brownfield, Portfolio y Packs Enterprise (`v1.2.0`–`v1.5.1`):** Soporta *Release Readiness* PR-first en `Gate 6` (`./sdd release`), verificación CI-agnóstica portable (`./sdd ci-verify`), adopción brownfield no destructiva (`./sdd adopt` + `/brownfield-adopt`), bloqueo de zonas *Strangler Fig* `legacy-readonly`, detección offline de *Spec Drift* (`./sdd drift`), gestión de Portfolio/Épicas y grafo DAG entre features (`./sdd portfolio`), y gobernanza `L4/L5` de seguridad y packs enterprise (`sdd-security-audit`, saneamiento `R0`–`R4`).
+4. **Contexto Base Compacto:** Por defecto solo se activan **9 agentes base**, **8 reglas de gobernanza** y **28 Agent Skills Core** (unificadas bajo `.agents/skills/<slug>/SKILL.md` con playbooks `references/` bajo demanda y cero `.agents/workflows/`); los **25 packs opt-in** (**109** skills de catálogo = **137** skills totales), **19 especialistas opt-in** y las fichas en `domains/` se cargan estrictamente bajo demanda.
+5. **Gobernanza de Release, Brownfield, Portfolio, Packs Enterprise y *Skills-First* Swarm (`v1.2.0`–`v1.6.0`):** Soporta *Release Readiness* PR-first en `Gate 6` (`./sdd release`), verificación CI-agnóstica portable (`./sdd ci-verify`), adopción brownfield no destructiva (`./sdd adopt` + `/brownfield-adopt`), bloqueo de zonas *Strangler Fig* `legacy-readonly`, detección offline de *Spec Drift* (`./sdd drift`), gestión de Portfolio/Épicas y grafo DAG entre features (`./sdd portfolio`), gobernanza `L4/L5` de seguridad y packs enterprise (`sdd-security-audit`, saneamiento `R0`–`R4`), orquestación nativa de Sesión B (`/swarm-continue`) y poda transaccional de archivos retirados (`sdd_sync_prune.py`).
 
 ---
 
@@ -313,7 +297,7 @@ Estados documentales: **`Draft` -> `In Review` -> `Approved` -> `Done`**.
 
 ### 3. Endurecimiento, Verificación CI-Agnóstica, `Gate 6` (`v1.2.0`), Brownfield (`v1.3.0`), Portfolio (`v1.4.0`) y Packs Enterprise (`v1.5.0`)
 
-El framework verifica el cumplimiento mediante herramientas Python deterministas en `.agents/scripts/` y `scripts/` (`RFC-003`..`RFC-011`):
+El framework verifica el cumplimiento mediante herramientas Python deterministas en `.agents/scripts/` y `scripts/` (`RFC-003`..`RFC-012`):
 
 - **Hooks `PreToolUse` y Guardias *Fail-Closed* (`RFC-003`–`RFC-005`, `RFC-011`):**
   - `sdd_code_gate_guard.py` y `sdd_gate_seal.py` (`./sdd approve-gate`, `./sdd verify-gates`): Impiden modificar `src/` sin `Gate S0` aprobado, work item `In Progress` en `specs/BACKLOG.md`, marcadores `[x] Gate 1/2/3 Approved` y sellos criptográficos SHA-256 intactos (`gate_seals`), o si la ruta pertenece a una zona `legacy-readonly`; `./sdd approve-gate` propaga atómicamente `gate_1..3_approved`, promueve `approved_by_human` + `IN_PROGRESS` solo con la triada `(1, 2, 3)` completa sellada (manteniendo sellados parciales/brownfield `(1, 2)` *fail-closed*), y sincroniza `worktree_states` y `.agents/ACTIVE_STATE.md` (`FWK-021`).
@@ -330,7 +314,8 @@ El framework verifica el cumplimiento mediante herramientas Python deterministas
   - `scripts/sdd_brownfield.py` (`./sdd adopt --dry-run|--apply`, `--with-repo-map`) ejecuta descubrimiento 100% offline de manifiestos, ecosistemas, zonas candidatas y comandos DoD seguros, creando borradores no destructivos de `specs/STACK.md` (con `Gate S0` bloqueado), `docs/knowledge/BROWNFIELD_INVENTORY.md` y `specs/BACKLOG.md` para `/brownfield-adopt` + `@spec-miner`.
   - `scripts/sdd_drift.py` (`./sdd drift`) detecta offline `UNCOVERED_FILE`, `MISSING_SOURCE_FILE`, `MISSING_SYMBOL` y `UNLINKED_CODE_DRIFT` en zonas `governed` y citas `SRC-###`; `sdd:ownership-map` admite `governance: governed | legacy-readonly` (bloqueado por `sdd_code_gate_guard.py`); y `Origin: brownfield-mined` habilita baselines retroactivas ligeras con firma humana obligatoria en `Gate 1` y `Gate 2`.
 - **Portfolio, Épicas (`EPIC-XXX`) y Grafo DAG entre Features (`RFC-009` / `FWK-017`, `v1.4.0`):** `scripts/sdd_portfolio.py` (`./sdd portfolio init|status|graph|validate`) gestiona expedientes atómicos de épicas bajo `specs/epics/` (`09-epic-roadmap.template.md`), priorización *MoSCoW*/*RICE*, *rollups* deterministas de progreso, detección *fail-closed* de ciclos en el DAG, ruta crítica e integración CI (`check_portfolio` en `sdd_ci.py`).
-- **Gobernanza Core `L4/L5` y Packs Enterprise (`RFC-010` / `FWK-020`, `v1.5.0`):** Incorpora `sdd-security-audit` (STRIDE en `Gate 2` + OWASP Top 10 / ASVS v4+ en `Gate 4`), eleva 4 skills Core (`sdd-silent-failure-audit`, `sdd-test-quality-audit`, `sdd-execution-guardrails`, `search-first`) a `L4` con `references/` bajo demanda, impone auditoría determinista anti-huérfanos `R0`–`R4` (`audit_catalog_pack_references` en `test_sdd_governance.py`), amplía el catálogo opt-in a **25 packs / 86 skills** (`101` skills totales, `OVER_500=0` en todos los `.py`), e implementa poda `api-only`/`spa-only` y preservación *fail-closed* de packs no-ECC en `sdd_catalog_import.py`.
+- **Gobernanza Core `L4/L5` y Packs Enterprise (`RFC-010` / `FWK-020`, `v1.5.0`):** Incorpora `sdd-security-audit` (STRIDE en `Gate 2` + OWASP Top 10 / ASVS v4+ en `Gate 4`), eleva 4 skills Core (`sdd-silent-failure-audit`, `sdd-test-quality-audit`, `sdd-execution-guardrails`, `search-first`) a `L4` con `references/` bajo demanda, impone auditoría determinista anti-huérfanos `R0`–`R4` (`audit_catalog_pack_references` en `test_sdd_governance.py`), amplía el catálogo opt-in a **25 packs** (`109` pack skills / `137` skills totales tras `FWK-022`, `OVER_500=0` en todos los `.py`), e implementa poda `api-only`/`spa-only` y preservación *fail-closed* de packs no-ECC en `sdd_catalog_import.py`.
+- **Unificación *Skills-First*, `/swarm-continue` y Poda Transaccional en `sdd sync` (`RFC-012` / `FWK-022`, `v1.6.0`):** Unifica todos los procedimientos operativos Core y de Packs bajo **Agent Skills** nativas de Antigravity (`.agents/skills/<slug>/SKILL.md`, `28` Core + `109` Pack = `137` skills totales, descripciones `< 220c` en 3.ª persona, cero `.agents/workflows/` y cero `*.bak`), incorpora `/swarm-continue` para reanudar Sesión B en un paso con `swarm` nativo (`workspace: "share"`/`"inherit"`, protección de sellos, aislamiento `DO NOT call read_board` en Santa) con fallback limpio a `invoke_subagent`, y extrae `scripts/sdd_sync_prune.py` (`245L`) para poda transaccional *fail-closed* por procedencia dual (`LEGACY_WORKFLOW_LF_HASHES`, `- [REMOVE]` / `! [CONFLICT]` / `--force`, poda de directorios vacíos y rollback byte a byte).
 
 ---
 
@@ -353,7 +338,7 @@ El starter arranca con **9 agentes base activos** (`1` revisor universal por def
 
 Al completar `specs/STACK.md`, el motor materializa bajo demanda desde **25 Stack Packs** (`.sdd/catalog/packs/`):
 - **30 especialistas dinámicos de stack** (Python, TypeScript, Go, Rust, Java, C#, FastAPI, Django, Next.js, React, Spring Boot, Angular, Vue, NestJS, Astro, Flutter, React Native, UI Design y DevOps).
-- **86 skills especializadas de pack (`SKILL.md`)** (incluyendo `capability-event-driven`, `capability-api-governance`, `capability-iac-cloud`, `framework-nextjs`, `framework-nestjs`, `capability-data-engineering`, y ampliaciones en `capability-devops` y `capability-database`).
+- **109 skills especializadas de pack (`SKILL.md`)** (incluyendo `capability-event-driven`, `capability-api-governance`, `capability-iac-cloud`, `framework-nextjs`, `framework-nestjs`, `capability-data-engineering`, y ampliaciones en `capability-devops` y `capability-database`).
 - **12 arquetipos canónicos únicos de capa** en `.sdd/catalog/archetypes/` (`cli-tool`, `front-logic`, `front-test`, `front-ui`, `layer-api`, `layer-db`, `layer-domain`, `layer-infra`, `layer-test`, `mobile-app`, `tier-backend`, `tier-frontend`).
 
 ---
@@ -362,8 +347,9 @@ Al completar `specs/STACK.md`, el motor materializa bajo demanda desde **25 Stac
 
 ### 6. Skills Base, Workflows, Brownfield y Flujos Fast-Track
 
-- **15 Skills Core (`.agents/skills/`, 4 L4 + `sdd-security-audit` con `references/` bajo demanda):** `sdd-bootstrap`, `sdd-change-gate`, `pipeline-run`, `opsx-delegate`, `opsx-pickup`, `search-first`, `strategic-compact`, `sdd-silent-failure-audit`, `sdd-spec-compliance-audit`, `sdd-test-quality-audit`, `santa-method`, `gan-style-harness`, `continuous-learning-v2`, `sdd-execution-guardrails` y `sdd-security-audit`.
-- **15 Slash Command Workflows (`.agents/workflows/`):** `/pipeline-run`, `/opsx-delegate`, `/opsx-pickup`, `/bug-fast-track`, `/brownfield-adopt`, `/gate6-release`, `/build-fix`, `/checkpoint`, `/continue`, `/gate5`, `/harness-audit`, `/santa-loop`, `/gan-build`, `/learn`, `/evolve`.
+- **28 Agent Skills Core (`.agents/skills/*/SKILL.md`, cero `.agents/workflows/`):**
+  - *Gobernanza y Auditorías (15, incl. 4 L4 + `sdd-security-audit` con `references/` bajo demanda):* `sdd-bootstrap`, `sdd-change-gate`, `pipeline-run`, `opsx-delegate`, `opsx-pickup`, `search-first`, `strategic-compact`, `sdd-silent-failure-audit`, `sdd-spec-compliance-audit`, `sdd-test-quality-audit`, `santa-method`, `gan-style-harness`, `continuous-learning-v2`, `sdd-execution-guardrails` y `sdd-security-audit`.
+  - *Comandos Slash Unificados (12 migrados desde `.agents/workflows/` + 1 nueva skill nativa de enjambre):* `/swarm-continue`, `/bug-fast-track`, `/brownfield-adopt`, `/gate6-release`, `/build-fix`, `/checkpoint`, `/continue`, `/gate5`, `/harness-audit`, `/santa-loop`, `/gan-build`, `/learn` y `/evolve`.
 - **Flujo `/bug-fast-track` (`BUG-XXX` / `HOTFIX-XXX`) y `SPIKE-XXX`:** Utiliza `specs/bugs/<ID>-<slug>/` (`05-bug-fast-track.template.md` / `07-hotfix-fast-track.template.md`) con `01-bug-report.md`, `02-fix-spec.md` y `03-tasks.md` Test-First (`Red -> Fix -> Green`), preservando `Gate S0`, `specs/BACKLOG.md`, sellos SHA-256 y firmas humanas `[x] Gate 1/2/3 Approved`. Los PoCs acotados usan `specs/spikes/SPIKE-XXX-<slug>/SPIKE_REPORT.md` (`06-spike-report.template.md`).
 - **Adopción Brownfield (`/brownfield-adopt`):** Combina `./sdd adopt --dry-run|--apply` con `./sdd repo-map` y `@spec-miner` para generar `specs/STACK.md` (bloqueado), `docs/knowledge/BROWNFIELD_INVENTORY.md` y specs `Origin: brownfield-mined` junto a zonas *Strangler Fig* `legacy-readonly` y auditoría `./sdd drift`.
 - **Release Readiness (`/gate6-release`):** Orquesta `./sdd git release-start`, `./sdd release prepare|changelog|verify` (`REL-vX.Y.Z.md`), firma humana en `Gate 6` y apertura PR-first hacia `main` vía `./sdd git release-finish`.
@@ -401,7 +387,7 @@ uv run python scripts/sdd_cli.py release verify --version X.Y.Z --stage finish
 uv run python scripts/sdd_cli.py portfolio status
 uv run python scripts/sdd_cli.py portfolio validate
 
-# 6. Consultar todos los subcomandos CLI y ejecutar la suite de 185 tests offline (17 módulos)
+# 6. Consultar todos los subcomandos CLI y ejecutar la suite de 193 tests offline (18 módulos)
 uv run python scripts/sdd_cli.py --help
 uv run python -m unittest discover -s tests -v
 ```
