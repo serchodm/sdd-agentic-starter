@@ -1,11 +1,17 @@
 {
-  "active_work_item_id": null,
-  "spec_dir": null,
+  "active_work_item_id": "REL-1.6.0",
   "branch": null,
   "worktree": null,
   "status": "IDLE",
   "gate_1_approved": false,
   "gate_2_approved": false,
   "gate_3_approved": false,
-  "approved_by_human": false
+  "approved_by_human": false,
+  "git": {
+    "branch_name": "release/v1.6.0",
+    "worktree_path": null,
+    "status": "RELEASE_STAGING",
+    "updated_at": "2026-12-20T09:37:27+00:00",
+    "base_branch": "develop"
+  }
 }

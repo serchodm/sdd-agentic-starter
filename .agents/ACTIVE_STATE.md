@@ -1,9 +1,9 @@
 # SDD Starter — Active Session Pointer (Managed by @orchestrator)
-- **Timestamp:** 2026-12-20 08:48 UTC
-- **Active Work Item:** `IDLE`
-- **Active Branch:** `feat/fwk-022-antigravity-skills-and-swarm-continue`
+- **Timestamp:** 2026-12-20 09:37 UTC
+- **Active Work Item:** `REL-1.6.0`
+- **Active Branch:** `release/v1.6.0`
 - **Spec Folder Path:** None
-- **Current Gate:** `IDLE`
+- **Current Gate:** `RELEASE_STAGING`
 - **Active Worktrees:** None
 - **Recommended Model Tier:** Fast / Cost-Efficient Execution Tier (`/gate6-release` for `REL-v1.6.0` / `T-13`)
 - **Last Completed Milestone:** **`FWK-022` (`RFC-012`, `v1.6.0`) Gate 5 (`T-12`) DONE & CERTIFIED**: `28` Core Agent Skills + `109` Pack Skills (`0` `.agents/workflows/`, `0` `*.bak`), `/swarm-continue`, `sdd_sync_prune.py` (`245L`) + `sdd_sync.py` (`387L`), `193/193` tests OK, Santa `GATE_4` (`NICE + NICE`) and Santa `GATE_5` (`NICE + NICE` Round 2), bilingual 0DD living docs, `ADR-016`, `TRACEABILITY-MATRIX.md` (`RF-2201`..`RF-2210`), `BACKLOG.md` closed (`RFC-012`: `Implementado / Done`, `FWK-022`: `Done`).
