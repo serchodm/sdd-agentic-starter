@@ -1,19 +1,11 @@
 {
-  "active_work_item_id": "IDLE",
-  "branch": "develop",
+  "active_work_item_id": null,
+  "spec_dir": null,
+  "branch": null,
   "worktree": null,
   "status": "IDLE",
   "gate_1_approved": false,
   "gate_2_approved": false,
   "gate_3_approved": false,
-  "approved_by_human": false,
-  "enforce_gate_seals": true,
-  "gate_seals": {},
-  "git": {
-    "branch_name": "develop",
-    "worktree_path": null,
-    "status": "IDLE",
-    "updated_at": "2026-12-17T08:16:00+00:00",
-    "base_branch": "develop"
-  }
+  "approved_by_human": false
 }

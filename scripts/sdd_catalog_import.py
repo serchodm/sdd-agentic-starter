@@ -272,7 +272,7 @@ def _import_flat_assets(
     fetcher: TextFetcher, pack_dir: pathlib.Path, pack_dir_name: str,
     subdir_name: str, entries: list[str], warnings: list[str],
 ) -> None:
-    """Download flat pack assets (rules/workflows), creating subdir_name only when non-empty."""
+    """Download flat pack assets (rules), creating subdir_name only when non-empty."""
     if not entries:
         return
     target_dir = pack_dir / subdir_name
@@ -281,6 +281,17 @@ def _import_flat_assets(
         txt = _fetch_or_warn(fetcher, f"({pack_dir_name}) {subdir_name}", entry, warnings)
         if txt is not None:
             _safe_target(target_dir, pathlib.Path(entry).name).write_text(txt, encoding="utf-8")
+
+
+def adapt_command_frontmatter(slug: str, content: str) -> str:
+    """Ensure imported ECC command markdown has valid Agent Skill frontmatter with `name: <slug>`."""
+    lines = content.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    if lines and lines[0].rstrip() == "---":
+        if (end := next((i for i in range(1, len(lines)) if lines[i].rstrip() == "---"), None)) is not None:
+            if any(not ln[:1].isspace() and ":" in ln and ln.partition(":")[0].rstrip() == "name" for ln in lines[1:end]):
+                return "\n".join(lines)
+            return "\n".join([lines[0], f"name: {slug}", *lines[1:]])
+    return f"---\nname: {slug}\ndescription: ECC command skill {slug}.\n---\n" + "\n".join(lines)
 
 
 def adapt_agent_frontmatter(agent_name: str, content: str, read_only: bool = True) -> str:
@@ -401,7 +412,8 @@ def import_packs(
             raise ValueError(f"Symlink/junction no permitido en pack_dir: {raw_pack_dir}")
         pack_dir = _safe_target(packs_dir, pack_dir_name)
         pack_dir.mkdir(parents=True, exist_ok=True)
-        skills, prev_refs = _merge_prev_pack_manifest(pack_dir, meta)
+        prev_skills, prev_refs = _merge_prev_pack_manifest(pack_dir, meta)
+        skills = list(dict.fromkeys([*prev_skills, *(f"skills/{pathlib.Path(wf).stem}" for wf in meta["workflows"])]))
         upstream: dict[str, object] = {
             "repo": "affaan-m/ecc",
             "license": "MIT",
@@ -418,7 +430,7 @@ def import_packs(
             "rules": list(meta["rules"]),
             "specialists": list(meta["specialists"]),
             "skills": skills,
-            "workflows": list(meta["workflows"]),
+            "workflows": [],
         }
         pack_json_path = pack_dir / "pack.json"
         if _is_link(pack_dir) or _is_link(pack_json_path):
@@ -439,7 +451,7 @@ def import_packs(
                     a_target = _safe_target(agents_dir, pathlib.Path(a).name)
                     a_target.write_text(adapted, encoding="utf-8")
 
-        if meta["skills"]:
+        if meta["skills"] or meta["workflows"]:
             skills_dir = pack_dir / "skills"
             skills_dir.mkdir(parents=True, exist_ok=True)
             for s in meta["skills"]:
@@ -450,8 +462,12 @@ def import_packs(
                     s_target_dir = _safe_target(skills_dir, skill_slug)
                     s_target_dir.mkdir(parents=True, exist_ok=True)
                     (s_target_dir / "SKILL.md").write_text(txt, encoding="utf-8")
-
-        _import_flat_assets(fetcher, pack_dir, pack_dir_name, "workflows", meta["workflows"], warnings)
+            for wf in meta["workflows"]:
+                slug = pathlib.Path(wf).stem
+                if (txt := _fetch_or_warn(fetcher, f"({pack_dir_name}) workflow-skill", wf, warnings)) is not None:
+                    s_target_dir = _safe_target(skills_dir, slug)
+                    s_target_dir.mkdir(parents=True, exist_ok=True)
+                    (s_target_dir / "SKILL.md").write_text(adapt_command_frontmatter(slug, txt), encoding="utf-8")
         print(f"  -> [OK] Pack configurado: {pack_dir_name} ({meta['id']})")
 
     return warnings

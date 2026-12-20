@@ -192,26 +192,24 @@ class TestSddPackMaterialization(unittest.TestCase):
         py_skill_md = ws / ".agents" / "skills" / "python-patterns" / "SKILL.md"
         py_skill_py = ws / ".agents" / "skills" / "python-patterns" / "helper.py"
         py_rule = ws / ".agents" / "pack-rules" / "lang-python" / "coding-style.md"
-        py_wf = ws / ".agents" / "workflows" / "python-review.md"
+        py_wf = ws / ".agents" / "skills" / "python-review" / "SKILL.md"
         for p in (py_agent, py_skill_md, py_skill_py, py_rule, py_wf, ws / ".agent-inbox" / "python-reviewer" / ".gitkeep"):
             self.assertTrue(p.is_file(), f"Missing materialized file: {p}")
 
-        self.assertFalse((ws / ".agents" / "rules").exists())
+        self.assertFalse((ws / ".agents" / "rules").exists() or (ws / ".agents" / "workflows").exists())
         for phantom in ("java-reviewer.md", "react-reviewer.md", "vue-reviewer.md", "fastapi-reviewer.md"):
             self.assertFalse((ws / ".agents" / "agents" / phantom).exists())
 
         self._assert_generated_header(py_agent, "pack:lang-python", has_frontmatter=True)
         self._assert_generated_header(py_skill_md, "pack:lang-python", has_frontmatter=True)
         self._assert_generated_header(py_wf, "pack:lang-python", has_frontmatter=True)
+        self.assertTrue("name: python-review" in py_wf.read_text(encoding="utf-8") and lock["files"][".agents/skills/python-review/SKILL.md"]["kind"] == "skill")
         self._assert_generated_header(py_rule, "pack:lang-python", has_frontmatter=False)
         self.assertEqual(py_skill_py.read_text(encoding="utf-8"), "VALUE = 42\n")
         self.assertIn("Custom builder.", (ws / ".agents" / "agents" / "back-engineer.md").read_text(encoding="utf-8"))
 
         managed = sdd_sync.load_managed_lock_paths(ws)
-        for rel in (
-            ".agents/agents/python-reviewer.md", ".agents/skills/python-patterns/helper.py",
-            ".agents/pack-rules/lang-python/coding-style.md", ".agents/workflows/python-review.md", ".agents/squad.lock.json",
-        ):
+        for rel in (".agents/agents/python-reviewer.md", ".agents/skills/python-patterns/helper.py", ".agents/pack-rules/lang-python/coding-style.md", ".agents/skills/python-review/SKILL.md", ".agents/squad.lock.json"):
             self.assertFalse(sdd_sync.is_syncable_framework_file(rel, ws / rel, managed))
 
     def test_stack_config_yaml_parsing_and_invalid_blocks(self) -> None:
@@ -301,6 +299,10 @@ class TestSddPackMaterialization(unittest.TestCase):
     def test_scenario_4_deactivation_cleanup_and_inbox_preservation(self) -> None:
         ws = self._new_ws(_stack_doc(checkbox=True, gate00_yaml=True, packs=["lang-python", "lang-java"]), packs=("lang-python", "lang-java"))
         self._materialize(ws)
+        leg_wf = _write_text(ws / ".agents" / "workflows" / "legacy.md", "legacy\n")
+        lk = json.loads((ws / ".agents" / "squad.lock.json").read_text(encoding="utf-8"))
+        lk["files"][".agents/workflows/legacy.md"] = {"sha256": hashlib.sha256(leg_wf.read_bytes()).hexdigest(), "owner": "pack:lang-python", "kind": "workflow"}
+        _write_text(ws / ".agents" / "squad.lock.json", json.dumps(lk))
         ticket = _write_text(ws / ".agent-inbox" / "python-reviewer" / "TASK-1.md", "Pending work\n")
         _write_text(ws / "specs" / "STACK.md", _stack_doc(checkbox=True, gate00_yaml=True, packs=[]))
         snap_before = _snapshot_tree(ws / ".agents")
@@ -313,12 +315,8 @@ class TestSddPackMaterialization(unittest.TestCase):
         code_ok, _, err_ok = self._run_cli(ws, ["--materialize", "--drain-inboxes", "orchestrator"])
         self.assertEqual((code_ok, err_ok), (0, ""))
         self.assertEqual((ws / ".agent-inbox" / "orchestrator" / "TASK-1.md").read_text(encoding="utf-8"), "Pending work\n")
-        for removed in (
-            ws / ".agent-inbox" / "python-reviewer", ws / ".agent-inbox" / "java-reviewer",
-            ws / ".agents" / "agents" / "python-reviewer.md", ws / ".agents" / "agents" / "java-reviewer.md",
-            ws / ".agents" / "skills" / "python-patterns", ws / ".agents" / "pack-rules", ws / ".agents" / "workflows" / "python-review.md",
-        ):
-            self.assertFalse(removed.exists(), f"Expected pruned path: {removed}")
+        for rel_rm in (".agent-inbox/python-reviewer", ".agent-inbox/java-reviewer", ".agents/agents/python-reviewer.md", ".agents/agents/java-reviewer.md", ".agents/skills/python-patterns", ".agents/skills/python-review", ".agents/pack-rules", ".agents/workflows"):
+            self.assertFalse((ws / rel_rm).exists(), f"Expected pruned path: {rel_rm}")
 
     def test_scenario_4_manual_edit_conflict_blocks_rematerialize_and_deactivation(self) -> None:
         ws = self._new_ws(_stack_doc(checkbox=True, gate00_yaml=True, packs=["lang-python"]), packs=("lang-python",))
@@ -348,6 +346,10 @@ class TestSddPackMaterialization(unittest.TestCase):
         self.assertIn("pack:pack-a", str(ctx.exception))
         self.assertIn("pack:pack-b", str(ctx.exception))
         self.assertFalse((ws_col / ".agents").exists())
+        _create_pack(packs, "pack-b", workflows={"commands/shared-skill.md": "# WF B\n"})
+        with self.assertRaises(CollisionError) as wf_ctx:
+            self._materialize(ws_col)
+        self.assertIn(".agents/skills/shared-skill/SKILL.md", str(wf_ctx.exception))
 
         ws_unmanaged = self._new_ws(_stack_doc(checkbox=True, gate00_yaml=True, packs=["lang-python", "framework-fastapi"]), packs=("lang-python", "framework-fastapi"))
         artisanal = _write_text(ws_unmanaged / ".agents" / "skills" / "fastapi-patterns" / "SKILL.md", "Artisanal skill\n")
@@ -430,14 +432,15 @@ class TestSddPackMaterialization(unittest.TestCase):
 
         total_wf = 0
         for pack_name, meta in sdd_catalog_import.STACK_PACKS.items():
-            wf_dir = packs_dir / pack_name / "workflows"
-            if meta["workflows"]:
-                self.assertTrue(wf_dir.is_dir())
-                for wf in meta["workflows"]:
-                    self.assertIn(f"Mock content for {wf}", (wf_dir / pathlib.Path(wf).name).read_text(encoding="utf-8"))
-                    total_wf += 1
-            else:
-                self.assertFalse(wf_dir.exists())
+            self.assertFalse((packs_dir / pack_name / "workflows").exists())
+            pj = json.loads((packs_dir / pack_name / "pack.json").read_text(encoding="utf-8"))
+            self.assertEqual(pj["workflows"], [])
+            for wf in meta["workflows"]:
+                slug = pathlib.Path(wf).stem
+                self.assertIn(f"skills/{slug}", pj["skills"])
+                txt = (packs_dir / pack_name / "skills" / slug / "SKILL.md").read_text(encoding="utf-8")
+                self.assertTrue(f"name: {slug}" in txt and f"Mock content for {wf}" in txt)
+                total_wf += 1
         self.assertEqual(total_wf, 22)
         self.assertIn("write: false", (spec_dir / "code-explorer.md").read_text(encoding="utf-8"))
         self.assertIn("write: true", (spec_dir / "build-error-resolver.md").read_text(encoding="utf-8"))
@@ -461,7 +464,7 @@ class TestSddPackMaterialization(unittest.TestCase):
         inbox_names = sorted(p.name for p in (ROOT_DIR / ".agent-inbox").iterdir() if p.is_dir())
         expected_agents = sorted([*DEFAULT_CORE_AGENTS, *lock["builders"], *lock["specialists"]])
         self.assertEqual((agent_stems, inbox_names), (expected_agents, expected_agents))
-        self.assertFalse((ROOT_DIR / ".agents" / "pack-rules").exists())
+        self.assertFalse((ROOT_DIR / ".agents" / "pack-rules").exists() or (ROOT_DIR / ".agents" / "workflows").exists())
 
         snap_agents = _snapshot_tree(ROOT_DIR / ".agents")
         self.assertEqual(sdd_agent_generator.verify_squad(repo_root=ROOT_DIR), [])
@@ -477,12 +480,12 @@ class TestSddPackMaterialization(unittest.TestCase):
         self.assertEqual(len(registry), 25)
         self.assertTrue(set(sdd_catalog_import.STACK_PACKS.keys()).issubset(registry.keys()))
         for name, manifest in registry.items():
-            self.assertEqual(len(resolve_pack_assets(manifest, ROOT_DIR / ".sdd" / "catalog" / "packs" / name).workflow_files), len(manifest.workflows))
+            self.assertEqual((manifest.workflows, resolve_pack_assets(manifest, ROOT_DIR / ".sdd" / "catalog" / "packs" / name).workflow_files), ((), ()))
 
         for rel in (
             "scripts/sdd_pack_registry.py", "scripts/sdd_stack_parser.py", "scripts/sdd_generator_tx.py",
             "scripts/sdd_agent_generator.py", "scripts/sdd_ownership.py", "scripts/sdd_dag.py",
-            "scripts/sdd_catalog_import.py", "scripts/sdd_sync.py",
+            "scripts/sdd_catalog_import.py", "scripts/sdd_sync.py", "scripts/sdd_sync_prune.py",
             "tests/test_sdd_pack_materialization.py", "tests/test_sdd_enterprise_packs.py",
         ):
             lines = len((ROOT_DIR / rel).read_text(encoding="utf-8").splitlines())

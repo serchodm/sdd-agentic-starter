@@ -15,11 +15,10 @@
   ],
   "skills": [
     "skills/rust-patterns",
-    "skills/rust-testing"
+    "skills/rust-testing",
+    "skills/rust-build",
+    "skills/rust-review",
+    "skills/rust-test"
   ],
-  "workflows": [
-    "commands/rust-build.md",
-    "commands/rust-review.md",
-    "commands/rust-test.md"
-  ]
+  "workflows": []
 }

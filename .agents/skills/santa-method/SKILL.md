@@ -1,6 +1,6 @@
 ---
 name: santa-method
-description: Protocolo de doble verificación adversaria independiente (Checking It Twice) en Pre-Gate 2, Gate 4 y Gate 5: exige veredicto NICE unánime de dos revisores aislados con idéntica rúbrica binaria y agentes frescos por ronda.
+description: Defines dual isolated adversarial verification (Checking It Twice) triggers, invariants, and rubrics at Pre-Gate 2, Gate 4, and Gate 5 requiring unanimous NICE verdicts from fresh reviewers.
 ---
 
 # Skill: `santa-method` (*Checking It Twice*)

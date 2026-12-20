@@ -20,9 +20,8 @@
   ],
   "skills": [
     "skills/python-patterns",
-    "skills/python-testing"
+    "skills/python-testing",
+    "skills/python-review"
   ],
-  "workflows": [
-    "commands/python-review.md"
-  ]
+  "workflows": []
 }

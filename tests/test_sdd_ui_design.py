@@ -143,8 +143,8 @@ class TestSddUiDesign(unittest.TestCase):
             ("capability:ui-design", "capability", ("capability:web-frontend",), ("web",), ()),
         )
         self.assertEqual(manifest.specialists, ("agents/ui-ux-designer.md",))
-        self.assertEqual(manifest.skills, ("skills/sdd-ui-design", "vendor/ui-ux-pro-max"))
-        self.assertEqual(manifest.workflows, ("workflows/ui-design-review.md",))
+        self.assertEqual(manifest.skills, ("skills/sdd-ui-design", "vendor/ui-ux-pro-max", "skills/ui-design-review"))
+        self.assertEqual(manifest.workflows, ())
         assert manifest.upstream is not None
         self.assertEqual(
             (manifest.upstream["repo"], manifest.upstream["package"], manifest.upstream["license"], manifest.upstream["version"], manifest.upstream["vendor_lock"]),
@@ -172,9 +172,9 @@ class TestSddUiDesign(unittest.TestCase):
             self.assertEqual(sdd_vendor_update.main(["--verify"]), 0)
 
         resolved = resolve_pack_assets(manifest, UI_PACK_DIR)
-        self.assertEqual([s for s, _ in resolved.skill_dirs], ["sdd-ui-design", "ui-ux-pro-max"])
+        self.assertEqual([s for s, _ in resolved.skill_dirs], ["sdd-ui-design", "ui-design-review", "ui-ux-pro-max"])
         self.assertEqual([p.name for p in resolved.agent_files], ["ui-ux-designer.md"])
-        self.assertEqual([p.name for p in resolved.workflow_files], ["ui-design-review.md"])
+        self.assertEqual(resolved.workflow_files, ())
 
         env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
         val_proc = subprocess.run([sys.executable, "-B", str(UI_VENDOR_DIR / "scripts" / "validate_data.py")], capture_output=True, text=True, encoding="utf-8", env=env, check=False)
@@ -215,7 +215,7 @@ class TestSddUiDesign(unittest.TestCase):
         )
         lock_api = self._materialize(ws)
         self.assertEqual([a["name"] for a in lock_api["active_packs"]], ["framework-fastapi", "lang-python"])
-        for absent in ("agents/ui-ux-designer.md", "skills/sdd-ui-design", "skills/ui-ux-pro-max", "workflows/ui-design-review.md"):
+        for absent in ("agents/ui-ux-designer.md", "skills/sdd-ui-design", "skills/ui-ux-pro-max", "skills/ui-design-review/SKILL.md", "workflows/ui-design-review.md"):
             self.assertFalse((ws / ".agents" / absent).exists(), f"Should not materialize on api-only: {absent}")
         self.assertFalse((ws / ".agent-inbox" / "ui-ux-designer").exists())
 
@@ -226,8 +226,9 @@ class TestSddUiDesign(unittest.TestCase):
         self.assertEqual(self._run_gen_cli(ws, ["--materialize"])[0], 0)
         lock_spa = json.loads((ws / ".agents" / "squad.lock.json").read_text(encoding="utf-8"))
         self.assertEqual({a["name"] for a in lock_spa["active_packs"]}, {"capability-web-frontend", "capability-ui-design"})
-        for rel_md in ("agents/ui-ux-designer.md", "skills/sdd-ui-design/SKILL.md", "skills/ui-ux-pro-max/SKILL.md", "workflows/ui-design-review.md"):
+        for rel_md in ("agents/ui-ux-designer.md", "skills/sdd-ui-design/SKILL.md", "skills/ui-ux-pro-max/SKILL.md", "skills/ui-design-review/SKILL.md"):
             self._assert_generated_header(ws / ".agents" / rel_md, "pack:capability-ui-design")
+        self.assertFalse((ws / ".agents" / "workflows").exists())
         for expected in (
             ws / ".agents" / "skills" / "ui-ux-pro-max" / "scripts" / "search.py",
             ws / ".agents" / "skills" / "ui-ux-pro-max" / "LICENSE",
@@ -238,12 +239,12 @@ class TestSddUiDesign(unittest.TestCase):
         ):
             self.assertTrue(expected.is_file(), f"Missing materialized UI asset: {expected}")
         managed = sdd_sync.load_managed_lock_paths(ws)
-        for rel in (".agents/agents/ui-ux-designer.md", ".agents/skills/ui-ux-pro-max/scripts/search.py", ".agents/workflows/ui-design-review.md"):
+        for rel in (".agents/agents/ui-ux-designer.md", ".agents/skills/ui-ux-pro-max/scripts/search.py", ".agents/skills/ui-design-review/SKILL.md"):
             self.assertFalse(sdd_sync.is_syncable_framework_file(rel, ws / rel, managed))
 
         _write_text(ws / "specs" / "STACK.md", _stack_doc(preset="spa-only", packs=["capability-web-frontend"], uiux_yaml="uiux:\n  enabled: false\n", verif_yaml=_GROUP2_VERIF))
         self._materialize(ws)
-        for pruned in (ws / ".agents" / "agents" / "ui-ux-designer.md", ws / ".agents" / "skills" / "sdd-ui-design", ws / ".agents" / "skills" / "ui-ux-pro-max", ws / ".agents" / "workflows" / "ui-design-review.md", ws / ".agent-inbox" / "ui-ux-designer"):
+        for pruned in (ws / ".agents" / "agents" / "ui-ux-designer.md", ws / ".agents" / "skills" / "sdd-ui-design", ws / ".agents" / "skills" / "ui-ux-pro-max", ws / ".agents" / "skills" / "ui-design-review", ws / ".agent-inbox" / "ui-ux-designer"):
             self.assertFalse(pruned.exists())
         self.assertTrue((ws / ".agents" / "agents" / "a11y-architect.md").is_file())
 
@@ -255,7 +256,7 @@ class TestSddUiDesign(unittest.TestCase):
         self._materialize(ws_ecc)
         for ecc_rel in ("agents/a11y-architect.md", "skills/design-system/SKILL.md", "skills/accessibility/SKILL.md", "skills/browser-qa/SKILL.md"):
             self.assertTrue((ws_ecc / ".agents" / ecc_rel).is_file(), f"Missing ECC asset: {ecc_rel}")
-        for no_ui in ("agents/ui-ux-designer.md", "skills/sdd-ui-design", "skills/ui-ux-pro-max", "workflows/ui-design-review.md"):
+        for no_ui in ("agents/ui-ux-designer.md", "skills/sdd-ui-design", "skills/ui-ux-pro-max", "skills/ui-design-review/SKILL.md"):
             self.assertFalse((ws_ecc / ".agents" / no_ui).exists())
 
     # Group 3: Fail-closed validation of `uiux` config, pack dependencies & manifest extensions
@@ -431,8 +432,8 @@ class TestSddUiDesign(unittest.TestCase):
                 "MASTER.md", "design-tokens.json", "CHANGELOG.md", "pages/SCR-XXX.md",
                 "MAJOR", "MINOR", "PATCH", "Design System Foundation", "CR-XXX", "RN-SDD-IMMUTABLE-DONE", "RN-SDD-1-TO-1-CR",
             ),
-            UI_PACK_DIR / "workflows" / "ui-design-review.md": (
-                "BLOCKED_DOR_", "sdd-ui-design", "search.py", "@a11y-architect", "WCAG 2.2 AA", "@architect", "§6.1", "Stop-the-Line", "Gate 2 Visual Sign-off (Human)",
+            UI_PACK_DIR / "skills" / "ui-design-review" / "SKILL.md": (
+                "name: ui-design-review", "BLOCKED_DOR_", "sdd-ui-design", "search.py", "@a11y-architect", "WCAG 2.2 AA", "@architect", "§6.1", "Stop-the-Line", "Gate 2 Visual Sign-off (Human)",
             ),
             ROOT_DIR / ".agents" / "skills" / "sdd-bootstrap" / "SKILL.md": (
                 "Solo Backend / API Only", "CLI / Herramienta Local", "Enable ui-ux-pro-max",
@@ -442,7 +443,7 @@ class TestSddUiDesign(unittest.TestCase):
                 "### 6.1. Diseño Visual", "MASTER@<versión>", "docs/design-system/pages/SCR-XXX.md", "docs/design-system/design-tokens.json", "@a11y-architect", "- [ ] **Gate 2 Visual Sign-off (Human)**",
             ),
             ROOT_DIR / ".agents" / "agents" / "orchestrator.md": (
-                "ui-design-review.md", "@ui-ux-designer", "@a11y-architect", "Gate 2 Visual Sign-off (Human)", "MASTER@versión", "pages/SCR-XXX.md",
+                "skills/ui-design-review/SKILL.md", "@ui-ux-designer", "@a11y-architect", "Gate 2 Visual Sign-off (Human)", "MASTER@versión", "pages/SCR-XXX.md",
             ),
         }
         for path, tokens in checks.items():

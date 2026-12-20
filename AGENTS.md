@@ -31,7 +31,7 @@
    - El ciclo de vida máximo de un hilo del `@orchestrator` es de estrictamente **1 Work Item**. Una vez completado el Gate 5 (`git push`), el hilo finaliza y se abre uno nuevo.
    - **División de Fases de Sesión (Session Phase Splitting):**
      - **Sesión A (Arquitectura & Specs — Gates 0 a 3):** Usar modelos de alto razonamiento exclusivamente para redactar y validar `01-spec.md`, `02-tech-spec.md` y `03-tasks.md`.
-     - **Sesión B (Ejecución & Cierre — Gates 4 y 5):** Abrir un hilo nuevo y limpio cargando sólo `02-tech-spec.md`, `03-tasks.md` y `docs/knowledge/` para despachar subagentes y ejecutar `@documentator` (Gate 5) con modelos rápidos y coste-eficientes.
+     - **Sesión B (Ejecución & Cierre — Gates 4 y 5):** Abrir un hilo nuevo y limpio invocando las Agent Skills `/continue` (oleadas estándar `invoke_subagent`), `/swarm-continue` (enjambre nativo `swarm` en Antigravity con fallback limpio a `invoke_subagent`) o `/gate5` (`.agents/skills/<slug>/SKILL.md`), cargando sólo `.agents/ACTIVE_STATE.md`, `02-tech-spec.md`, `03-tasks.md` y `docs/knowledge/` para despachar especialistas y ejecutar `@documentator` (Gate 5) con modelos rápidos y coste-eficientes.
 10. **`RN-SDD-SELECTIVE-CONTEXT` (Cero Exploración Ciega y Lecturas Acotadas):**
     - Antes de ejecutar comandos de búsqueda masiva (`grep` / exploraciones recursivas), los agentes **DEBEN** consultar `docs/knowledge/SYSTEM_TOPOLOGY.md`, `API_CATALOG.md` y `DATA_MODELS.md` para localizar los ficheros objetivo exactos.
     - Al actualizar `TRACEABILITY-MATRIX.md` o ficheros en `docs/knowledge/*` durante Gate 5, usar lecturas y ediciones acotadas por rangos en lugar de volcar ficheros completos al contexto si superan las 200 líneas.
@@ -49,8 +49,8 @@
       &emsp;&emsp;↳ **Tokens (Session Total):** In X.Xk · Out X.Xk · Cache X.Xk (Hit: XX.X%)
       ```
     - El `@orchestrator` **DEBE** actualizar automáticamente `.agents/ACTIVE_STATE.md` al: (a) aprobar Gate 3 (sign-off de `03-tasks.md`), (b) completar cualquier bloque de ejecución en Gate 4, o (c) alcanzar los umbrales Amarillo (`Turno >= 11` o `Bloques == 2`) o Rojo (`Turno >= 15` o `Bloques >= 3`).
-    - Al pasar de Gate 3 (Diseño/Specs) a Gate 4 (Implementación), o de Gate 4 a Gate 5 (`@documentator`), el `@orchestrator` **DEBE** actualizar `.agents/ACTIVE_STATE.md` e instruir al usuario a abrir una sesión nueva con `/continue` o `/gate5` para cambiar de modelos de alto razonamiento a modelos rápidos de ejecución.
-    - Al alcanzar el umbral Rojo (🔴), el `@orchestrator` **DEBE** aplicar un *Stop-the-Line* estricto, actualizar `.agents/ACTIVE_STATE.md` y negarse a despachar más subagentes hasta que el usuario ejecute `/continue` en un hilo limpio.
+    - Al pasar de Gate 3 (Diseño/Specs) a Gate 4 (Implementación), o de Gate 4 a Gate 5 (`@documentator`), el `@orchestrator` **DEBE** actualizar `.agents/ACTIVE_STATE.md` e instruir al usuario a abrir una sesión nueva invocando las Agent Skills `/continue`, `/swarm-continue` o `/gate5` (`.agents/skills/<slug>/SKILL.md`) para cambiar de modelos de alto razonamiento a modelos rápidos de ejecución.
+    - Al alcanzar el umbral Rojo (🔴), el `@orchestrator` **DEBE** aplicar un *Stop-the-Line* estricto, actualizar `.agents/ACTIVE_STATE.md` y negarse a despachar más subagentes hasta que el usuario ejecute `/continue` o `/swarm-continue` (Agent Skills en `.agents/skills/<slug>/SKILL.md`) en un hilo limpio.
 
 ---
 

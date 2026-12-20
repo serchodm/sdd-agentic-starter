@@ -15,11 +15,10 @@
   ],
   "skills": [
     "skills/cpp-coding-standards",
-    "skills/cpp-testing"
+    "skills/cpp-testing",
+    "skills/cpp-build",
+    "skills/cpp-review",
+    "skills/cpp-test"
   ],
-  "workflows": [
-    "commands/cpp-build.md",
-    "commands/cpp-review.md",
-    "commands/cpp-test.md"
-  ]
+  "workflows": []
 }
