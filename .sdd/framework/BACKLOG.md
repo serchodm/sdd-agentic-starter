@@ -16,6 +16,10 @@
 | [`RFC-010`](./rfcs/RFC-010-skills-governance-and-enterprise-packs.md) | Gobernanza Core L4/L5 (`sdd-security-audit` + `references/`) y Expansión de Packs Enterprise (`v1.5.0`) | v1 | Implementado / Done | 2026-11-24 |
 | [`RFC-011`](./rfcs/RFC-011-gate-seal-state-sync.md) | Sincronización Determinista de Flags de Aprobación y Estado en `sdd approve-gate` (`FWK-021`) | v1 | Implementado / Done | 2026-12-17 |
 | [`RFC-012`](./rfcs/RFC-012-antigravity-skills-and-swarm-continue.md) | Unificación *Skills-First* en Antigravity, Orquestación Nativa `/swarm-continue` y Poda Transaccional en `sdd sync` (`v1.6.0`) | v1 | Implementado / Done | 2026-12-18 |
+| `RFC-013` | Adopción Sin Fricción y Revisión Anti-Fatiga: *Decision Digest* (`sdd gate-digest`) y Carril Ligero Basado en Riesgo (`/micro-change`, `MICRO-XXX`) (`v1.7.0`) | v1 | Propuesto | 2026-12-21 |
+| `RFC-014` | Ejecución Autónoma Gobernada y Observabilidad de Valor: *SDD Autopilot* (`/autopilot`, `auto_merge.develop`) y Métricas Deterministas (`sdd metrics`) (`v1.8.0`) | v1 | Propuesto | 2026-12-21 |
+| `RFC-015` | Escala de Equipos y Portabilidad Multi-IDE: Perfiles `--target` en `sdd sync` y Auditoría de Colisiones de Instintos (`sdd instincts audit`) (`v1.9.0`) | v1 | Propuesto | 2026-12-21 |
+| `RFC-016` | Gobernanza Criptográfica Enterprise e Integración ALM: Firmas Humanas SSH/GPG (`Signed Gate Seals`) y Conector Offline-Safe de Trackers (`sdd_tracker_sync.py`) (`v2.0.0`) | v1 | Propuesto | 2026-12-21 |
 
 ## Work Items
 
@@ -43,5 +47,20 @@
 | `FWK-020` | RFC-010 | Gobernanza Core (`sdd-security-audit` + `references/` L4), Saneamiento ECC y Expansión de Packs Enterprise (`v1.5.0`) | P0 | — | [x] | [x] | [x] | [x] | [x] | Done |
 | `FWK-021` | RFC-011 | Sincronización de Flags Booleanos (`gate_1..3_approved`, `approved_by_human`) y Estado `IN_PROGRESS` en `sdd approve-gate` | P0 | FWK-010 | [x] | [x] | [x] | [x] | [x] | Done |
 | `FWK-022` | RFC-012 | Unificación *Skills-First* en Antigravity (`28` Core + `109` Pack Skills), `/swarm-continue` y Poda Transaccional en `sdd sync` (`v1.6.0`) | P0 | FWK-020, FWK-021 | [x] | [x] | [x] | [x] | [x] | Done |
+| `FWK-023` | RFC-013 | Carril Ligero Basado en Riesgo (`/micro-change`, `MICRO-XXX`: `<= 3` archivos, `<= 80L`, 1 firma SHA-256 + tests fuera de zonas críticas) (`v1.7.0`) | P0 | FWK-010, FWK-024 | [ ] | [ ] | [ ] | [ ] | [ ] | Candidate |
+| `FWK-024` | RFC-013 | *Decision Digest* Anti-Fatiga (`./sdd gate-digest` integrado en `sdd approve-gate`: requisitos, contratos, write-set y riesgos) (`v1.7.0`) | P0 | FWK-021 | [ ] | [ ] | [ ] | [ ] | [ ] | Candidate |
+| `FWK-025` | RFC-015 | Adaptadores Nativos Multi-IDE/Motor en `sdd sync` (`--target antigravity,claude-code,cursor,codex,generic` + `ide_targets`) (`v1.9.0`) | P1 | FWK-022 | [ ] | [ ] | [ ] | [ ] | [ ] | Candidate |
+| `FWK-026` | RFC-016 | Firmas Humanas Criptográficas Verificables (`approve-gate --signed` SSH/GPG y `ci-verify --require-signed-gates` con `.sdd/ALLOWED_APPROVERS`) (`v2.0.0`) | P1 | FWK-021 | [ ] | [ ] | [ ] | [ ] | [ ] | Candidate |
+| `FWK-027` | RFC-015 | Gobernanza de Instintos en Equipo (`./sdd instincts audit` / detector de contradicciones en `sdd ci-verify` previo a `/evolve`) (`v1.9.0`) | P2 | — | [ ] | [ ] | [ ] | [ ] | [ ] | Candidate |
+| `FWK-028` | RFC-014 | Métricas Deterministas Offline de Valor y Salud (`./sdd metrics`: colisiones DAG evitadas, bloqueos Santa/Seguridad, *Spec Drift* y contexto) (`v1.8.0`) | P1 | FWK-016, FWK-018 | [ ] | [ ] | [ ] | [ ] | [ ] | Candidate |
+| `FWK-029` | RFC-014 | *SDD Autopilot* y `auto_merge.develop` Condicionado (`./sdd autopilot`, `/autopilot` y `feature-finish` sobre cola pre-sellada de `sdd portfolio` con *circuit-breaker*) (`v1.8.0`) | P1 | FWK-017, FWK-018, FWK-022 | [ ] | [ ] | [ ] | [ ] | [ ] | Candidate |
+| `FWK-030` | RFC-016 | Conector Corporativo Offline-Safe de Trackers (`sdd_tracker_sync.py`: GitHub Issues/Projects y Linear manteniendo `specs/BACKLOG.md` como SSOT) (`v2.0.0`) | P2 | FWK-017 | [ ] | [ ] | [ ] | [ ] | [ ] | Candidate |
 
 *Estados: `Candidate` → `Backlog` → `In Progress` → `In Review` → `Done`. Los items de un RFC solo pasan a `In Progress` tras su aceptación.*
+
+## Hoja de Ruta Planificada (`v1.7.0` → `v2.0.0`)
+
+- **`v1.7.0` — Fricción Cero y Anti-Fatiga (`RFC-013`, P0):** `FWK-024` (*Decision Digest*) → `FWK-023` (`/micro-change`, `MICRO-XXX`).
+- **`v1.8.0` — Ejecución Autónoma Gobernada y FinOps (`RFC-009` + `RFC-014`, P1):** `FWK-018` (`./sdd finops`) → `FWK-029` (*SDD Autopilot* & `auto_merge.develop`) → `FWK-028` (`./sdd metrics`).
+- **`v1.9.0` — Escala de Equipos y Monorepos (`RFC-009` + `RFC-015`, P1–P2):** `FWK-025` (`sdd sync --target`) → `FWK-027` (`./sdd instincts audit`) → `FWK-019` (`./sdd contracts`).
+- **`v2.0.0` — Salto Enterprise y Compliance (`RFC-016`, Major):** `FWK-026` (`Signed Gate Seals` SSH/GPG) → `FWK-030` (`sdd_tracker_sync.py`).

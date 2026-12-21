@@ -1,15 +1,15 @@
 # SDD Starter — Active Session Pointer (Managed by @orchestrator)
-- **Timestamp:** 2026-12-20 09:37 UTC
-- **Active Work Item:** `REL-1.6.0`
-- **Active Branch:** `release/v1.6.0`
+- **Timestamp:** 2026-12-21 00:26 UTC
+- **Active Work Item:** `IDLE`
+- **Active Branch:** `develop`
 - **Spec Folder Path:** None
-- **Current Gate:** `RELEASE_STAGING`
+- **Current Gate:** `IDLE` (`v1.6.0` released on `main` & back-merged to `develop`)
 - **Active Worktrees:** None
-- **Recommended Model Tier:** Fast / Cost-Efficient Execution Tier (`/gate6-release` for `REL-v1.6.0` / `T-13`)
-- **Last Completed Milestone:** **`FWK-022` (`RFC-012`, `v1.6.0`) Gate 5 (`T-12`) DONE & CERTIFIED**: `28` Core Agent Skills + `109` Pack Skills (`0` `.agents/workflows/`, `0` `*.bak`), `/swarm-continue`, `sdd_sync_prune.py` (`245L`) + `sdd_sync.py` (`387L`), `193/193` tests OK, Santa `GATE_4` (`NICE + NICE`) and Santa `GATE_5` (`NICE + NICE` Round 2), bilingual 0DD living docs, `ADR-016`, `TRACEABILITY-MATRIX.md` (`RF-2201`..`RF-2210`), `BACKLOG.md` closed (`RFC-012`: `Implementado / Done`, `FWK-022`: `Done`).
-- **Next Execution Target (New Clean Session — Gate 6 Release Readiness `T-13`):**
-  1. Invoke `/gate6-release` (`v1.6.0`) to prepare `specs/releases/REL-v1.6.0.md` and `CHANGELOG.md` (`sdd_cli.py release prepare --version v1.6.0` + `release changelog --version v1.6.0`), leaving `[ ] Gate 6 Approved (Human Sign-off)` unchecked for explicit human approval (`RN-SDD-HUMAN-GATE-OWNERSHIP`).
+- **Recommended Model Tier:** High-Reasoning Architecture Tier (Session A: `RFC-013` + Gates 1–3 for `FWK-024`)
+- **Last Completed Milestone:** **Release `v1.6.0` (`REL-v1.6.0` / `FWK-022` / `RFC-012`) CLOSED & MERGED TO `main` (`f491145`, tag `v1.6.0`) + BACK-MERGED TO `develop` (`9942f8f`)**: `193/193` offline tests OK, `28` Core + `109` Pack Skills, `/swarm-continue`, `sdd_sync_prune.py`, and `v1.7.0`→`v2.0.0` evolutionary backlog (`RFC-013`..`RFC-016`, `FWK-023`..`FWK-030`) registered in `.sdd/framework/BACKLOG.md`.
+- **Next Execution Target (New Clean Session — `v1.7.0` Session A):**
+  1. Open a clean Session A from `develop`, create `feat/fwk-024-gate-decision-digest`, draft `.sdd/framework/rfcs/RFC-013-frictionless-adoption-and-decision-digest.md` (`v1.7.0`: `FWK-024` + `FWK-023`) for explicit human sign-off (`RN-SDD-HUMAN-GATE-OWNERSHIP`), and author Gates 1–3 for **`FWK-024` (`./sdd gate-digest`)**.
 - **Mandatory Context Files (MAX 4 FILES):**
-  1. `.agents/skills/gate6-release/SKILL.md`
-  2. `.sdd/framework/BACKLOG.md`
+  1. `.sdd/framework/BACKLOG.md`
+  2. `.sdd/framework/README.md`
   3. `.agents/ACTIVE_STATE.md`
