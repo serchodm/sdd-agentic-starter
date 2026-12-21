@@ -1,15 +1,18 @@
 # SDD Starter — Active Session Pointer (Managed by @orchestrator)
-- **Timestamp:** 2026-12-21 00:26 UTC
-- **Active Work Item:** `IDLE`
-- **Active Branch:** `develop`
-- **Spec Folder Path:** None
-- **Current Gate:** `IDLE` (`v1.6.0` released on `main` & back-merged to `develop`)
+- **Timestamp:** 2026-12-21 22:02 UTC
+- **Active Work Item:** `FWK-031-gate1-dual-layer-clarity`
+- **Active Branch:** `feat/fwk-031-gate1-dual-layer-clarity`
+- **Spec Folder Path:** `.sdd/framework/work-items/FWK-031-gate1-dual-layer-clarity`
+- **Current Gate:** `Gate 4` (`IN_PROGRESS` — Wave 1 / `BLOCK_A`: `T-01` `||` `T-02`)
 - **Active Worktrees:** None
-- **Recommended Model Tier:** High-Reasoning Architecture Tier (Session A: `RFC-013` + Gates 1–3 for `FWK-024`)
-- **Last Completed Milestone:** **Release `v1.6.0` (`REL-v1.6.0` / `FWK-022` / `RFC-012`) CLOSED & MERGED TO `main` (`f491145`, tag `v1.6.0`) + BACK-MERGED TO `develop` (`9942f8f`)**: `193/193` offline tests OK, `28` Core + `109` Pack Skills, `/swarm-continue`, `sdd_sync_prune.py`, and `v1.7.0`→`v2.0.0` evolutionary backlog (`RFC-013`..`RFC-016`, `FWK-023`..`FWK-030`) registered in `.sdd/framework/BACKLOG.md`.
-- **Next Execution Target (New Clean Session — `v1.7.0` Session A):**
-  1. Open a clean Session A from `develop`, create `feat/fwk-024-gate-decision-digest`, draft `.sdd/framework/rfcs/RFC-013-frictionless-adoption-and-decision-digest.md` (`v1.7.0`: `FWK-024` + `FWK-023`) for explicit human sign-off (`RN-SDD-HUMAN-GATE-OWNERSHIP`), and author Gates 1–3 for **`FWK-024` (`./sdd gate-digest`)**.
+- **Recommended Model Tier:** Fast & Cost-Efficient Execution Tier (Session B: `/swarm-continue` or `/continue`)
+- **Last Completed Milestone:** **Session A (`RFC-017` + Gates `1..3`) 100% Approved & SHA-256 Sealed** (`verify-gates: OK`, Santa `PRE_GATE_2` unanimous `NICE + NICE`, `DAG OK: 5 task(s) across 4 wave(s)`).
+- **Next Execution Target (Session B — Gate 4 Wave 1 -> Gate 5 0DD):**
+  1. Dispatch **Wave 1 (`BLOCK_A`, parallel)**: `T-01` (`@architect`: templates `01`/`04` + `SDD_FRAMEWORK.md`) `||` `T-02` (`@back-engineer`: `.agents/{agents,rules}` + `sdd_sync.py`/`sdd_sync_prune.py` + `squad.lock.json`).
+  2. Dispatch **Waves 2–3 (`BLOCK_B`, Gate 4 QA)**: `T-03` (`@qa-tester`: `tests/test_sdd_gate1_clarity.py`) -> `T-04` (`ci-verify --mode framework` + 4 QA audits + `/santa-loop` `GATE_4`).
+  3. Dispatch **Wave 4 (`BLOCK_C`, Gate 5 `/gate5`)**: `T-05` (`@documentator`: bilingual 0DD + `docs/knowledge/` + `TRACEABILITY-MATRIX.md` + Santa `GATE_5` + `BACKLOG.md` `Done` + `IDLE` reset + `git push`).
 - **Mandatory Context Files (MAX 4 FILES):**
-  1. `.sdd/framework/BACKLOG.md`
-  2. `.sdd/framework/README.md`
-  3. `.agents/ACTIVE_STATE.md`
+  1. `.sdd/framework/work-items/FWK-031-gate1-dual-layer-clarity/02-tech-spec.md`
+  2. `.sdd/framework/work-items/FWK-031-gate1-dual-layer-clarity/03-tasks.md`
+  3. `docs/knowledge/SYSTEM_TOPOLOGY.md`
+  4. `.agents/ACTIVE_STATE.md`
