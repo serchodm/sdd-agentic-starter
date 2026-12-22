@@ -15,18 +15,20 @@ from dataclasses import dataclass, replace
 try:
     from scripts.sdd_sync_prune import (
         CONSUMER_PROTECTED_EXACT, CONSUMER_PROTECTED_PREFIXES, GENERATED_MARKER, GENERATED_PREVIEW_CHARS,
-        LEGACY_WORKFLOW_LF_HASHES, PROTECTED_PRUNE_TOP_DIRS, RETIRED_FRAMEWORK_PATHS, SYNC_STATE_REL_PATH,
-        SddSyncError, SyncConfigError, SyncConflictError, SyncSecurityError, _is_reparse_or_symlink,
-        _resolve_safe_member, _restore_sync_backups, apply_sync_transaction, compute_retired_prune_plan,
-        is_consumer_protected, sanitize_payload_bytes,
+        LEGACY_CORE_AGENT_LF_HASHES, LEGACY_WORKFLOW_LF_HASHES, PROTECTED_PRUNE_TOP_DIRS, RETIRED_FRAMEWORK_PATHS,
+        SYNC_STATE_REL_PATH, SddSyncError, SyncConfigError, SyncConflictError, SyncSecurityError,
+        _is_reparse_or_symlink, _resolve_safe_member, _restore_sync_backups, apply_sync_transaction,
+        build_refreshed_core_lock_bytes, compute_retired_prune_plan, is_consumer_protected,
+        matches_legacy_core_agent_hash, sanitize_payload_bytes,
     )
 except ImportError:
     from sdd_sync_prune import (
         CONSUMER_PROTECTED_EXACT, CONSUMER_PROTECTED_PREFIXES, GENERATED_MARKER, GENERATED_PREVIEW_CHARS,
-        LEGACY_WORKFLOW_LF_HASHES, PROTECTED_PRUNE_TOP_DIRS, RETIRED_FRAMEWORK_PATHS, SYNC_STATE_REL_PATH,
-        SddSyncError, SyncConfigError, SyncConflictError, SyncSecurityError, _is_reparse_or_symlink,
-        _resolve_safe_member, _restore_sync_backups, apply_sync_transaction, compute_retired_prune_plan,
-        is_consumer_protected, sanitize_payload_bytes,
+        LEGACY_CORE_AGENT_LF_HASHES, LEGACY_WORKFLOW_LF_HASHES, PROTECTED_PRUNE_TOP_DIRS, RETIRED_FRAMEWORK_PATHS,
+        SYNC_STATE_REL_PATH, SddSyncError, SyncConfigError, SyncConflictError, SyncSecurityError,
+        _is_reparse_or_symlink, _resolve_safe_member, _restore_sync_backups, apply_sync_transaction,
+        build_refreshed_core_lock_bytes, compute_retired_prune_plan, is_consumer_protected,
+        matches_legacy_core_agent_hash, sanitize_payload_bytes,
     )
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -126,7 +128,14 @@ def load_managed_lock_paths(base_dir: pathlib.Path, *, strict: bool = False) -> 
     files_entry = payload["files"]
     if not isinstance(files_entry, dict):
         return _invalid(f"Formato invalido en '{lock_path}': 'files' debe ser un objeto.")
-    return {_normalize_rel_path(key) for key in files_entry if isinstance(key, str) and key.strip()}
+    return {
+        norm
+        for key, meta in files_entry.items()
+        if isinstance(key, str)
+        and key.strip()
+        and (norm := _normalize_rel_path(key))
+        and not (norm in CORE_AGENT_FILES and isinstance(meta, dict) and meta.get("owner") == "core")
+    }
 
 
 def _infer_base_dir(rel_path: str, file_path: pathlib.Path) -> pathlib.Path | None:
@@ -240,7 +249,9 @@ def _compute_sync_plan(
             dst_bytes = dst_file.read_bytes()
             if dst_bytes == new_bytes:
                 skipped.append(rel)
-            elif prior_state.get(rel) == hashlib.sha256(dst_bytes).hexdigest():
+            elif prior_state.get(rel) == hashlib.sha256(dst_bytes).hexdigest() or (
+                rel not in prior_state and rel in CORE_AGENT_FILES and matches_legacy_core_agent_hash(rel, dst_bytes)
+            ):
                 updated.append(rel)
             else:
                 conflicts.append(rel)
@@ -300,11 +311,13 @@ def _execute_sync(
         if force else [*plan.added, *plan.updated]
     )
     writes = [(rel, payloads[rel]) for rel in write_targets]
+    lock_bytes = build_refreshed_core_lock_bytes(consumer, writes, frozenset(CORE_AGENT_FILES))
+    tx_writes = [*writes, (LOCK_REL_PATH.as_posix(), lock_bytes)] if lock_bytes is not None else writes
     removals = sorted([*plan.removed, *(plan.prune_conflicts if force else ())])
     state_bytes = (json.dumps({"schema_version": 1, "direction": direction, "files": desired_hashes}, indent=2, sort_keys=True) + "\n").encode("utf-8")
     existing_state = consumer / SYNC_STATE_REL_PATH
     state_to_write = None if (existing_state.is_file() and existing_state.read_bytes() == state_bytes) else state_bytes
-    apply_sync_transaction(consumer, writes, state_to_write, removals)
+    apply_sync_transaction(consumer, tx_writes, state_to_write, removals)
     print(f"\n[OK] Sincronizacion '{direction}' completada: {len(writes)} fichero(s) aplicados, {len(removals)} fichero(s) retirados.")
     return replace(plan, applied=True, dry_run=False)
 

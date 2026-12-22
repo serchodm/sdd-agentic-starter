@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "timestamp": "2026-12-19T23:04:00.513075+00:00",
-  "content_digest": "38f31dc770901c7856c1ab3487a38418e2f099f323f639e07d8c634bacab8863",
+  "timestamp": "2026-12-22T00:40:13.139504+00:00",
+  "content_digest": "a53f9dd144c3dbb9c77d788e3f0c911b0a6a73c708bf46ff425ae052c6b267ae",
   "stack_approved": false,
   "gate00_approved": false,
   "preset": "compact",
@@ -49,12 +49,12 @@
       "kind": "agent"
     },
     ".agents/agents/functional-analyst.md": {
-      "sha256": "5fa45c0edefaec6777e7319eaed7446236edb0f15233706961fa5cbc0ec2a944",
+      "sha256": "4e91071d0c96d794ad81368414c0eb4fc30eb6e54aaea5589658b6dfce49d69f",
       "owner": "core",
       "kind": "agent"
     },
     ".agents/agents/orchestrator.md": {
-      "sha256": "6d2aa0d88bc52ffde09db56204e7124b8819a70d638b12eda9c41aa9097c3f4b",
+      "sha256": "3b376518b17c59ad3e425846b31a4ac9ee2e8997c92a7c6cea64aed7718778d6",
       "owner": "core",
       "kind": "agent"
     },
