@@ -1,6 +1,6 @@
 {
   "active_work_item_id": "IDLE",
-  "branch": "develop",
+  "branch": "feat/fwk-031-gate1-dual-layer-clarity",
   "worktree": null,
   "status": "IDLE",
   "gate_1_approved": false,
@@ -10,10 +10,10 @@
   "enforce_gate_seals": true,
   "gate_seals": {},
   "git": {
-    "branch_name": "develop",
+    "branch_name": "feat/fwk-031-gate1-dual-layer-clarity",
     "worktree_path": null,
     "status": "IDLE",
-    "updated_at": "2026-12-21T00:26:00+00:00",
+    "updated_at": "2026-12-22T02:08:00+00:00",
     "base_branch": "develop"
   }
 }

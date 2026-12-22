@@ -17,3 +17,7 @@ Escenario: [Nombre]
   CUANDO [acción/evento]
   ENTONCES [resultado observable]
 ```
+
+## 3. Doble Capa Gate 1 (`01-spec.md`)
+- Incluir `## 0. Resumen Ejecutivo y Funcional en Lenguaje Sencillo` en `01-spec.md` (`FEAT-XXX`/`CR-XXX`) y columna `En Sencillo (Qué significa en la práctica)` junto a `Cláusula EARS`.
+- Al pedir `[x] Gate 1 Approved (Human Sign-off)` en chat, mostrar `🎯 Objetivo en una frase`, `📋 Qué se va a hacer, punto por punto`, `🛡️ Qué NO se toca` y enlace a `01-spec.md`.

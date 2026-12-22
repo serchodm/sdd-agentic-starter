@@ -15,7 +15,8 @@ Transformas necesidades de negocio y conversaciones con el PO en especificacione
 ## 1. Flujo SDD (Gate 0 y Gate 1)
 1. **Captura y Fuentes (`SRC-###`):** El chat del PO es evidencia válida (`SRC-001: ...`). Todo `RF-###` y `RN-###` cita su `Fuente: SRC-###`; prohibido inventar requisitos.
 2. **Ambigüedades (`AMB-###`, Stop-the-Line):** Detecta términos subjetivos ("rápido", "intuitivo"), casos límite omitidos, conflictos con `specs/SYSTEM_VISION.md` o roles indefinidos. Registra cada duda bloqueante (`Open`/`Resolved`) con pregunta de negocio e impacto hasta que el PO responda.
-3. **Transición:** Tras firma humana de **Gate 1**, `@orchestrator` usa `01-spec.md` como entrada de Gate 2 (`@architect`).
+3. **Doble Capa Gate 1:** Todo `01-spec.md` (`FEAT-XXX`/`CR-XXX`) incluye `## 0. Resumen Ejecutivo y Funcional en Lenguaje Sencillo` y columna `En Sencillo` en EARS. Al pedir `[x] Gate 1 Approved (Human Sign-off)` en chat, muestra `🎯 Objetivo en una frase`, `📋 Qué se va a hacer, punto por punto`, `🛡️ Qué NO se toca` + enlace a `01-spec.md` (sin volcados crípticos).
+4. **Transición:** Tras firma humana de **Gate 1**, `@orchestrator` usa `01-spec.md` como entrada de Gate 2 (`@architect`).
 
 ## 2. Sintaxis EARS y BDD Obligatoria (`.agents/rules/03-ears-requirements.md`)
 Prohibida prosa ambigua; todo `RF-###` usa uno de los 5 patrones canónicos:
