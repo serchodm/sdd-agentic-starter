@@ -68,7 +68,7 @@ flowchart TD
   - *Contrato de referencia*: `02-tech-spec.md` §1.1, §1.2, §5.1, §5.2 (`RF-3105`, `RF-3106`, `CA-3101`..`CA-3106`)
   - *Comando de verificación DoD*: `uv run python -m unittest tests/test_sdd_gate1_clarity.py -v`
 
-- [ ] `T-04` [`@qa-tester`] `[SEQUENTIAL: Requiere T-03]`: Ejecutar en modo de solo lectura la verificación determinista completa de Capa 1 (`uv run python -m unittest discover -s tests -v` y `uv run python scripts/sdd_cli.py ci-verify --mode framework` con los `13` checks en `PASS`), las 4 auditorías QA (`sdd-spec-compliance-audit`, `sdd-silent-failure-audit`, `sdd-test-quality-audit`, `sdd-security-audit`) y `/santa-loop` en frontera `GATE_4` si se activan sus triggers (`>= 2` bloques DAG / `>= 8` ficheros tocados -> veredicto unánime `NICE + NICE`).
+- [x] `T-04` [`@qa-tester`] `[SEQUENTIAL: Requiere T-03]`: Ejecutar en modo de solo lectura la verificación determinista completa de Capa 1 (`uv run python -m unittest discover -s tests -v` y `uv run python scripts/sdd_cli.py ci-verify --mode framework` con los `13` checks en `PASS`), las 4 auditorías QA (`sdd-spec-compliance-audit`, `sdd-silent-failure-audit`, `sdd-test-quality-audit`, `sdd-security-audit`) y `/santa-loop` en frontera `GATE_4` si se activan sus triggers (`>= 2` bloques DAG / `>= 8` ficheros tocados -> veredicto unánime `NICE + NICE`).
   - *Zona Ownership Map*: `gate1-clarity-offline-tests`
   - *Write-Set*: `N/A`
   - *Contrato de referencia*: `02-tech-spec.md` §1.1, §5.1, §5.2 (`RF-3105`, `RF-3106`, `CA-3106`)
@@ -90,4 +90,4 @@ flowchart TD
 > ⚠️ **Exclusivo para el Stakeholder Humano** (Los agentes de IA tienen prohibido marcar esta casilla por su cuenta):
 - [x] **Gate 3 Approved (Human Sign-off):** El grafo de dependencias DAG, los `Write-Sets` disjuntos por bloque y los comandos deterministas de verificación DoD están autorizados para iniciar Gate 4 *(Autorizado por el Stakeholder Humano el `2026-12-21` — "Aprobados")*.
 
-<!-- sdd:gate-seal gate=3 sha256=3a49df32fde85471f43708e4cbfcfad06e0a44f3ed5949cc747c0858904018c9 -->
+<!-- sdd:gate-seal gate=3 sha256=b029521376b10ea7e95f2384ec8379da9fe1628dec3053edfda477928e1dc1b0 -->
