@@ -2,7 +2,7 @@
 
 - **ID:** `RFC-017`
 - **Versión objetivo:** `v1.6.1` *(SemVer PATCH/MINOR de gobernanza — 100% retrocompatible con proyectos `v1.x`, `sdd_sync.py`, `sdd_healthcheck.py` y `sdd_gate_seal.py`)*
-- **Estado:** `Aceptado` *(Aprobado explícitamente por el Stakeholder Humano en chat el `2026-12-21` — `RN-SDD-HUMAN-GATE-OWNERSHIP`)*
+- **Estado:** `Implementado / Done` *(Aprobado explícitamente por el Stakeholder Humano en chat el `2026-12-21` — `RN-SDD-HUMAN-GATE-OWNERSHIP`)*
 - **Rama base:** `develop` (`feat/fwk-031-gate1-dual-layer-clarity`)
 - **Work Item asociado:** [`FWK-031-gate1-dual-layer-clarity`](../work-items/FWK-031-gate1-dual-layer-clarity/01-spec.md)
 - **Antecedentes:** [`RFC-002`](RFC-002-gate-terminology-unification.md) (`FWK-004`), [`RFC-003`](RFC-003-audit-remediation-and-hardening.md) (`FWK-007`), [`RFC-011`](RFC-011-gate-seal-state-sync.md) (`FWK-021`), [`RFC-012`](RFC-012-antigravity-skills-and-swarm-continue.md) (`FWK-022`)

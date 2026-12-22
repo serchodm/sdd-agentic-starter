@@ -20,7 +20,7 @@
 | `RFC-014` | Ejecución Autónoma Gobernada y Observabilidad de Valor: *SDD Autopilot* (`/autopilot`, `auto_merge.develop`) y Métricas Deterministas (`sdd metrics`) (`v1.8.0`) | v1 | Propuesto | 2026-12-21 |
 | `RFC-015` | Escala de Equipos y Portabilidad Multi-IDE: Perfiles `--target` en `sdd sync` y Auditoría de Colisiones de Instintos (`sdd instincts audit`) (`v1.9.0`) | v1 | Propuesto | 2026-12-21 |
 | `RFC-016` | Gobernanza Criptográfica Enterprise e Integración ALM: Firmas Humanas SSH/GPG (`Signed Gate Seals`) y Conector Offline-Safe de Trackers (`sdd_tracker_sync.py`) (`v2.0.0`) | v1 | Propuesto | 2026-12-21 |
-| [`RFC-017`](./rfcs/RFC-017-gate1-dual-layer-clarity.md) | Gate 1 Dual-Layer Clarity — Resumen Ejecutivo y Funcional en Lenguaje Sencillo Integrado en `01-spec.md` y en la Presentación de Sign-off (`v1.6.1`) | v1 | Aceptado | 2026-12-21 |
+| [`RFC-017`](./rfcs/RFC-017-gate1-dual-layer-clarity.md) | Gate 1 Dual-Layer Clarity — Resumen Ejecutivo y Funcional en Lenguaje Sencillo Integrado en `01-spec.md` y en la Presentación de Sign-off (`v1.6.1`) | v1 | Implementado / Done | 2026-12-21 |
 
 ## Work Items
 
@@ -56,7 +56,7 @@
 | `FWK-028` | RFC-014 | Métricas Deterministas Offline de Valor y Salud (`./sdd metrics`: colisiones DAG evitadas, bloqueos Santa/Seguridad, *Spec Drift* y contexto) (`v1.8.0`) | P2 | FWK-016, FWK-018 | [ ] | [ ] | [ ] | [ ] | [ ] | Candidate |
 | `FWK-029` | RFC-014 | *SDD Autopilot* y `auto_merge.develop` Condicionado (`./sdd autopilot`, `/autopilot` y `feature-finish` sobre cola pre-sellada de `sdd portfolio` con *circuit-breaker*) (`v1.8.0`) | P1 | FWK-017, FWK-018, FWK-022, FWK-024 | [ ] | [ ] | [ ] | [ ] | [ ] | Candidate |
 | `FWK-030` | RFC-016 | Conector Corporativo Offline-Safe de Trackers (`sdd_tracker_sync.py`: GitHub Issues/Projects y Linear manteniendo `specs/BACKLOG.md` como SSOT) (`v2.0.0`) | P3 | FWK-017, FWK-026 | [ ] | [ ] | [ ] | [ ] | [ ] | Candidate |
-| `FWK-031` | RFC-017 | Gate 1 Dual-Layer Clarity — Resumen Ejecutivo y Funcional Sencillo Integrado en `01-spec.md` y en la Presentación de Sign-off (`v1.6.1`) | P0 | FWK-022 | [x] | [x] | [x] | [ ] | [ ] | In Progress |
+| `FWK-031` | RFC-017 | Gate 1 Dual-Layer Clarity — Resumen Ejecutivo y Funcional Sencillo Integrado en `01-spec.md` y en la Presentación de Sign-off (`v1.6.1`) | P0 | FWK-022 | [x] | [x] | [x] | [x] | [x] | Done |
 
 *Estados: `Candidate` → `Backlog` → `In Progress` → `In Review` → `Done`. Los items de un RFC solo pasan a `In Progress` tras su aceptación.*
 
