@@ -78,7 +78,7 @@ flowchart TD
 
 ### 🔹 Bloque C: Documentación Viva Bilingüe (0DD) y Cierre Gate 5 [SEQUENTIAL: Requiere BLOCK_B]
 
-- [ ] `T-05` [`@documentator`] `[SEQUENTIAL: Requiere BLOCK_B]`: Actualizar con paridad semántica bilingüe (0DD) la documentación funcional viva en `docs/es/` y `docs/en/` (además de `README.md` si cita la estructura de Gate 1), el catálogo técnico en `docs/knowledge/` (`SYSTEM_TOPOLOGY.md` y `ADRS.md` añadiendo ADR de *Gate 1 Dual-Layer Clarity* sin mutar ADRs históricos) y `docs/traceability/TRACEABILITY-MATRIX.md` para `FWK-031`; ejecutar `/santa-loop` en frontera `GATE_5` (`NICE + NICE`), marcar `FWK-031` como `Done` (`Gates 1..5 [x]`) en `.sdd/framework/BACKLOG.md`, resetear `.agents/ACTIVE_STATE.md` y `.agents/active_work_item.json` a `IDLE`, verificar `ci-verify --mode framework` y realizar commit semántico + `git push origin feat/fwk-031-gate1-dual-layer-clarity` (`RN-SDD-BRANCH-SYNC`).
+- [x] `T-05` [`@documentator`] `[SEQUENTIAL: Requiere BLOCK_B]`: Actualizar con paridad semántica bilingüe (0DD) la documentación funcional viva en `docs/es/` y `docs/en/` (además de `README.md` si cita la estructura de Gate 1), el catálogo técnico en `docs/knowledge/` (`SYSTEM_TOPOLOGY.md` y `ADRS.md` añadiendo ADR de *Gate 1 Dual-Layer Clarity* sin mutar ADRs históricos) y `docs/traceability/TRACEABILITY-MATRIX.md` para `FWK-031`; ejecutar `/santa-loop` en frontera `GATE_5` (`NICE + NICE`), marcar `FWK-031` como `Done` (`Gates 1..5 [x]`) en `.sdd/framework/BACKLOG.md`, resetear `.agents/ACTIVE_STATE.md` y `.agents/active_work_item.json` a `IDLE`, verificar `ci-verify --mode framework` y realizar commit semántico + `git push origin feat/fwk-031-gate1-dual-layer-clarity` (`RN-SDD-BRANCH-SYNC`).
   - *Zona Ownership Map*: `living-docs-0dd`
   - *Write-Set*: `README.md`, `docs/es/**`, `docs/en/**`, `docs/knowledge/**`, `docs/traceability/TRACEABILITY-MATRIX.md`, `.sdd/framework/BACKLOG.md`, `.sdd/framework/rfcs/RFC-017-gate1-dual-layer-clarity.md`, `.agents/ACTIVE_STATE.md`, `.agents/active_work_item.json`
   - *Contrato de referencia*: `02-tech-spec.md` §1.2, §4 (`RF-3104`, `RF-3106`, `RN-SDD-0DD`, `RN-SDD-BRANCH-SYNC`)
@@ -90,4 +90,4 @@ flowchart TD
 > ⚠️ **Exclusivo para el Stakeholder Humano** (Los agentes de IA tienen prohibido marcar esta casilla por su cuenta):
 - [x] **Gate 3 Approved (Human Sign-off):** El grafo de dependencias DAG, los `Write-Sets` disjuntos por bloque y los comandos deterministas de verificación DoD están autorizados para iniciar Gate 4 *(Autorizado por el Stakeholder Humano el `2026-12-21` — "Aprobados")*.
 
-<!-- sdd:gate-seal gate=3 sha256=b029521376b10ea7e95f2384ec8379da9fe1628dec3053edfda477928e1dc1b0 -->
+<!-- sdd:gate-seal gate=3 sha256=0aee11cc20e9ba40ad33e9543bb74060b8ee0e828e8c11549f28c73cc75dd238 -->
