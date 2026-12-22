@@ -62,7 +62,7 @@ flowchart TD
 
 ### 🔹 Bloque B: Suite Offline de Gobernanza Dual-Layer y Verificación Holística Gate 4 [SEQUENTIAL: Requiere BLOCK_A]
 
-- [ ] `T-03` [`@qa-tester`] `[SEQUENTIAL: Requiere BLOCK_A]`: Crear la suite de pruebas unitarias 100 % offline `tests/test_sdd_gate1_clarity.py` (`<= 240L`, stdlib-only, `OVER_500=0`) cubriendo los escenarios `CA-3101`..`CA-3106`: orden y preservación de secciones en plantillas `01` y `04`, adyacencia `Cláusula EARS` -> `En Sencillo` y filas pobladas, directrices uniformes de doble capa y presentación en chat en los `5` ficheros normativos, sincronización E2E `sdd_sync.pull_from_template` hacia consumidor Git local `v1.6.0` (flujo nominal `0` conflictos + refresco `squad.lock.json` + `check_spec_triads` + `check_done_features_git_clean` sobre `FEAT-001` `Done`, más frontera *fail-closed* `SyncConflictError` ante edición manual), predicado canónico de presupuesto `< 100,000 B` (`< 25k` tokens) de `.agents/`, integridad `verify_squad` y tope `<= 500L` en todos los `.py`.
+- [x] `T-03` [`@qa-tester`] `[SEQUENTIAL: Requiere BLOCK_A]`: Crear la suite de pruebas unitarias 100 % offline `tests/test_sdd_gate1_clarity.py` (`<= 240L`, stdlib-only, `OVER_500=0`) cubriendo los escenarios `CA-3101`..`CA-3106`: orden y preservación de secciones en plantillas `01` y `04`, adyacencia `Cláusula EARS` -> `En Sencillo` y filas pobladas, directrices uniformes de doble capa y presentación en chat en los `5` ficheros normativos, sincronización E2E `sdd_sync.pull_from_template` hacia consumidor Git local `v1.6.0` (flujo nominal `0` conflictos + refresco `squad.lock.json` + `check_spec_triads` + `check_done_features_git_clean` sobre `FEAT-001` `Done`, más frontera *fail-closed* `SyncConflictError` ante edición manual), predicado canónico de presupuesto `< 100,000 B` (`< 25k` tokens) de `.agents/`, integridad `verify_squad` y tope `<= 500L` en todos los `.py`.
   - *Zona Ownership Map*: `gate1-clarity-offline-tests`
   - *Write-Set*: `tests/test_sdd_gate1_clarity.py`
   - *Contrato de referencia*: `02-tech-spec.md` §1.1, §1.2, §5.1, §5.2 (`RF-3105`, `RF-3106`, `CA-3101`..`CA-3106`)
@@ -90,4 +90,4 @@ flowchart TD
 > ⚠️ **Exclusivo para el Stakeholder Humano** (Los agentes de IA tienen prohibido marcar esta casilla por su cuenta):
 - [x] **Gate 3 Approved (Human Sign-off):** El grafo de dependencias DAG, los `Write-Sets` disjuntos por bloque y los comandos deterministas de verificación DoD están autorizados para iniciar Gate 4 *(Autorizado por el Stakeholder Humano el `2026-12-21` — "Aprobados")*.
 
-<!-- sdd:gate-seal gate=3 sha256=93698efb979d4203819e93faf46431c3314fcb8da4e3070c736b921a42e2bbc8 -->
+<!-- sdd:gate-seal gate=3 sha256=3a49df32fde85471f43708e4cbfcfad06e0a44f3ed5949cc747c0858904018c9 -->
