@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.6.1] - 2026-12-26
+
+### Framework
+- **FWK-031**: Gate 1 Dual-Layer Clarity — Resumen Ejecutivo y Funcional Sencillo Integrado en 01-spec.md y en la Presentación de Sign-off (v1.6.1) (RFC-017)
+
 ## [v1.6.0] - 2026-12-20
 
 ### Framework

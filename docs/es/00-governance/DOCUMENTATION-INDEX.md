@@ -7,8 +7,8 @@
 ## Información del Producto
 - **Producto:** `sdd-agentic-starter` (Plantilla Agéntica bajo Spec-Driven Development)
 - **Descripción breve:** Plantilla multi-stack gobernada por compuertas SDD (`Gate S0`, `Gate 0` a `Gate 6`), con catálogo inerte de arquetipos, especialistas universales y packs de tecnología activables de forma determinista y *fail-closed*, incluyendo gobernanza UI/UX offline (`capability-ui-design`), orquestación unificada DAG, motor CI-agnóstico (`sdd ci-verify`), *Release Readiness* en `Gate 6` (`sdd release`), adopción brownfield (`sdd adopt`) y detector de *Spec Drift* / *Strangler Fig* (`sdd drift`).
-- **Versión / Baseline funcional vigente:** `v1.6.0` (`FWK-001`..`FWK-022`; `RFC-001` v2 a `RFC-012` — incluye Portfolio/Épicas `sdd portfolio`, Gobernanza Core `L4/L5` + Packs Enterprise, Sincronización de Flags en `sdd approve-gate`, Unificación *Skills-First* en Antigravity (`28` Core + `109` Pack Skills, `0` `.agents/workflows/`), `/swarm-continue` y Poda Transaccional `sdd_sync_prune.py`)
-- **Estado global:** `Verified` (para `FWK-001`..`FWK-022`, `193/193` pruebas deterministas offline en verde en `18` suites); aplicación de usuario pendiente de Gate S0
+- **Versión / Baseline funcional vigente:** `v1.6.1` (`FWK-001`..`FWK-031`; `RFC-001` v2 a `RFC-017` — incluye Portfolio/Épicas `sdd portfolio`, Gobernanza Core `L4/L5` + Packs Enterprise, Sincronización de Flags en `sdd approve-gate`, Unificación *Skills-First* en Antigravity (`28` Core + `109` Pack Skills, `0` `.agents/workflows/`), `/swarm-continue`, Poda Transaccional `sdd_sync_prune.py` y Claridad Dual-Layer en Gate 1)
+- **Estado global:** `Verified` (para `FWK-001`..`FWK-031`, `198/198` pruebas deterministas offline en verde en `19` suites); aplicación de usuario pendiente de Gate S0
 - **Responsable funcional:** `@documentator` (supervisado por `@orchestrator`)
 
 ---
@@ -24,11 +24,11 @@
 ## 1. Funcionalidad (`02-functional`)
 - [**`MOD-001`: Materialización y Activación Fiables de Packs**](../02-functional/modules/MOD-001/pack-materialization.md) (`Verified` — cubre `FWK-001`: `RF-001`..`RF-010`, `RN-01`..`RN-05`, flujos operativos y criterios de aceptación BDD 1–7).
 - [**`MOD-002`: Pack `capability-ui-design`, Gobernanza Visual y Quality Gates SDD**](../02-functional/modules/MOD-002/capability-ui-design.md) (`Verified` — cubre `FWK-002` y `FWK-003`: `RF-001`..`RF-012`, `RN-01`..`RN-07` de FWK-002; `RF-001`..`RF-010`, `RN-01`..`RN-05` de FWK-003, validador `sdd_tokens_validator.py`, flujos bi-nivel de Gate 4 y suite de 45 tests offline).
-- [**`MOD-003`: Unificación de Terminología de Gates, Estados y Grafo DAG**](../02-functional/modules/MOD-003/gate-terminology-unification.md) (`Verified` — cubre `FWK-004`..`FWK-022` / `RFC-002`..`RFC-012`: canonización de `Gate S0` / `Gate 0..6`, `Block`, `Session Phase`, seguridad P0, `sdd:ownership-map`, DAG `Write-Set`, sellado SHA-256, `sdd ci-verify`, `sdd release`, `sdd adopt`, `sdd drift`, `sdd portfolio`, gobernanza `L4/L5`, unificación *Skills-First*, `/swarm-continue` y poda transaccional `sdd_sync_prune.py`).
+- [**`MOD-003`: Unificación de Terminología de Gates, Estados y Grafo DAG**](../02-functional/modules/MOD-003/gate-terminology-unification.md) (`Verified` — cubre `FWK-004`..`FWK-031` / `RFC-002`..`RFC-017`: canonización de `Gate S0` / `Gate 0..6`, `Block`, `Session Phase`, seguridad P0, `sdd:ownership-map`, DAG `Write-Set`, sellado SHA-256, `sdd ci-verify`, `sdd release`, `sdd adopt`, `sdd drift`, `sdd portfolio`, gobernanza `L4/L5`, unificación *Skills-First*, `/swarm-continue`, poda transaccional `sdd_sync_prune.py` y claridad Dual-Layer en Gate 1).
 
 ## 2. Trazabilidad y Conocimiento Técnico (`06-traceability` / `knowledge`)
 - [**Matriz de Trazabilidad Bidireccional (0DD)**](../../traceability/TRACEABILITY-MATRIX.md)
-- [**Registro de Decisiones de Arquitectura (`ADRS.md`)**](../../knowledge/ADRS.md) *(incluye `ADR-001` a `ADR-016`)*
+- [**Registro de Decisiones de Arquitectura (`ADRS.md`)**](../../knowledge/ADRS.md) *(incluye `ADR-001` a `ADR-017`)*
 - [**Topología del Sistema (`SYSTEM_TOPOLOGY.md`)**](../../knowledge/SYSTEM_TOPOLOGY.md)
 - [**Modelos de Datos (`DATA_MODELS.md`)**](../../knowledge/DATA_MODELS.md)
 - [**Catálogo de Interfaces y CLI (`API_CATALOG.md`)**](../../knowledge/API_CATALOG.md)
@@ -39,7 +39,7 @@
 
 | Aspecto | Situación Actual (Confirmada) |
 | :--- | :--- |
-| **Artefactos aprobados y verificados** | `MOD-001` (`FWK-001`, `FWK-006`, `FWK-009`), `MOD-002` (`FWK-002` y `FWK-003`) y `MOD-003` (`FWK-004`..`FWK-022`: `193` pruebas deterministas offline en verde en `18` módulos de `tests/`). |
-| **Decisiones abiertas** | Ninguna en `FWK-001`..`FWK-022` (`RFC-001`..`RFC-012` completados hasta `v1.6.0`). |
-| **Riesgos mitigados en esta baseline** | Activación accidental por prosa (`FWK-001`), contaminación *always-on* (`ADR-002`), colisión ECC `design-system` / ejecución `npx` (`ADR-003`), corrupción SHA-256 en Windows y deriva visual (`ADR-004`), colisión `Gate 00` vs `Gate 0` (`ADR-005`), vectores *fail-open* P0 (`ADR-006`), inflación de contexto (`ADR-007`), carreras multi-worktree (`ADR-008`), mutación post-aprobación de Gates 1..3 (`ADR-009`), brechas `HOTFIX`/`SPIKE` y `main` directo (`ADR-010`), acoplamiento CI (`ADR-011`), releases no verificados (`ADR-012`), scaffolding brownfield destructivo (`ADR-013`), deriva *Spec Drift* (`ADR-014`), ciclos DAG entre épicas (`ADR-015`), y colisiones de workflows legacy / borrado inseguro en `sdd sync` (`ADR-016` / `FWK-022`). |
+| **Artefactos aprobados y verificados** | `MOD-001` (`FWK-001`, `FWK-006`, `FWK-009`), `MOD-002` (`FWK-002` y `FWK-003`) y `MOD-003` (`FWK-004`..`FWK-031`: `198` pruebas deterministas offline en verde en `19` módulos de `tests/`). |
+| **Decisiones abiertas** | Ninguna en `FWK-001`..`FWK-031` (`RFC-001`..`RFC-017` completados hasta `v1.6.1`). |
+| **Riesgos mitigados en esta baseline** | Activación accidental por prosa (`FWK-001`), contaminación *always-on* (`ADR-002`), colisión ECC `design-system` / ejecución `npx` (`ADR-003`), corrupción SHA-256 en Windows y deriva visual (`ADR-004`), colisión `Gate 00` vs `Gate 0` (`ADR-005`), vectores *fail-open* P0 (`ADR-006`), inflación de contexto (`ADR-007`), carreras multi-worktree (`ADR-008`), mutación post-aprobación de Gates 1..3 (`ADR-009`), brechas `HOTFIX`/`SPIKE` y `main` directo (`ADR-010`), acoplamiento CI (`ADR-011`), releases no verificados (`ADR-012`), scaffolding brownfield destructivo (`ADR-013`), deriva *Spec Drift* (`ADR-014`), ciclos DAG entre épicas (`ADR-015`), colisiones de workflows legacy / borrado inseguro en `sdd sync` (`ADR-016` / `FWK-022`), y fricción cognitiva / *rubber-stamping* en Gate 1 + sync `CORE_AGENT_FILES` v1.x (`ADR-017` / `FWK-031`). |
 | **Próximos pasos (fuera de esta baseline)** | Gate S0 del proyecto usuario en `specs/STACK.md` (vía `sdd-bootstrap` o `./sdd adopt`). |

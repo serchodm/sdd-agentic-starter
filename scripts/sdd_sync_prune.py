@@ -8,7 +8,12 @@ consumer protection invariants, empty parent pruning, and byte-for-byte rollback
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-import hashlib, os, pathlib, shutil, stat, tempfile
+import hashlib, json, os, pathlib, shutil, stat, tempfile
+
+try:
+    from scripts.sdd_generator_tx import compute_content_digest
+except ImportError:
+    from sdd_generator_tx import compute_content_digest
 
 RETIRED_FRAMEWORK_PATHS: tuple[str, ...] = (".agents/workflows",)
 CONSUMER_PROTECTED_EXACT: frozenset[str] = frozenset({
@@ -40,6 +45,16 @@ LEGACY_WORKFLOW_LF_HASHES: dict[str, frozenset[str]] = {
     ".agents/workflows/opsx-pickup.md": frozenset({"29a31979c448ab33e4511b12c4b9fb648411c3b45a433408eafb8b37279223a7", "645bc75b6af54ae8618b3efd490716a8ccd015b5d03a5a122c161c6787d4b127", "d3037db9cdc98196c254162d07cb418e78b1ada12070ff9230068375141ccb3d"}),
     ".agents/workflows/pipeline-run.md": frozenset({"26cdb93a54403e28d790fb38a263c8d36ffe69c7be5c6ee271148379d6da9f08", "2910303d046df8a5a388a580e5daec89886f5e7551772a41290105c75e8b3770", "aa4e419fe377cbff55753bce5e5b7475453af3185cb074a27b53363831e13d43"}),
     ".agents/workflows/santa-loop.md": frozenset({"2d4dc84b7c35b6dd267a2bd99d5fd5afb0ca9ca0fae862fa5609a3963aa98b9b", "369ea33c7d9c1782191775a1c29bd9d2a48af10508aa8e3aeb2dad33f2641065", "a6fe56f7f922d5ea2e6d0a1ceeaff9c30e14c13cf59c7d366ed3d1c54b216794", "da6a3605070db4d1d3582391c89c8fcf1035f4bbad144a9010a273816d798ba8"}),
+}
+
+# Historical LF-normalized SHA-256 digests for CORE_AGENT_FILES (v1.0.0..v1.6.0): 6 paths, 26 digests.
+LEGACY_CORE_AGENT_LF_HASHES: dict[str, frozenset[str]] = {
+    ".agents/agents/architect.md": frozenset({"10709b0476c52692b54bc04ea196eeff72fd2e2d72e0ca2aa42fa5534c7d255d", "12aef792ceef895b221e8cf602484661b67b049925b3220631bd23617c239f4e", "a7a0aeb4179654619e1f359af7ff4b02d464a7010a7913bdfee2053d5919c968", "f72906ef76a7817339467eaa97d0ea8c5310f933f98c5c77496a8e1420dc7422"}),
+    ".agents/agents/devops.md": frozenset({"3db703731ced9f8b96053f1af67f36f675c554508ffbcfa4bedfdff9472b6a02", "9331cccbb0d3a8e2407056215c45839d2048eeec1ef6c88e714abfddb493f14c", "d805ac636a72178d1d28dcce0ac916696f189a46d448f745d72527dfc0fc5976"}),
+    ".agents/agents/documentator.md": frozenset({"6261c342a4ac34efcfcb15a531fad6c02d11f57fc9f138fc3cab35052ac3ac3e", "98969d59ea2443d747206febfa677e95aec57986c1c070baadf5600d48a52271", "e21b19d33b98477b55cbd7d2d671932d1ec44a3f1c06df2dcd6a5dfa635152a2", "f6bafe1cdf126233613862630758ceb24a2ed117093d149b55c0bc04ef91b0b5"}),
+    ".agents/agents/functional-analyst.md": frozenset({"25b374d0b2752980bdb9996554213983bb1f2371e11bf09e819de5184becd0b0", "5fa45c0edefaec6777e7319eaed7446236edb0f15233706961fa5cbc0ec2a944", "d71dc13c19820acc6dfe762ec2c42121f30c46e14b6dcb7c5e42ef82bf26f5d8"}),
+    ".agents/agents/orchestrator.md": frozenset({"17bdf72876c6326f754c98b2e9cc0a22db355f08f711565ce5277a76fa0c3b67", "2d272963f202e2be384f9c24f93ab9ee7733bbcfa3a801afe89349f84715e003", "3df9ce3768ae9abb5681d627e37ac0e766f01c99ec40758958b4c59d7176d1e8", "4dfca5d8c9e129b9f416f038151d53898e2beb1bfc8600b07103e95cb40d68d4", "6d2aa0d88bc52ffde09db56204e7124b8819a70d638b12eda9c41aa9097c3f4b", "709aef08c0f6d2e469778592e2da1445ff7df3869b99582f0ce7916c3bf3fba0", "7f4a7f5194870f667c8ce2816cbeacc06441045ec27e2668445598b1e0a5f819", "d2f1248a05d606aa0d8961919109e9cbe59b2369b7662d8682a1a67ef9f4e5e9"}),
+    ".agents/agents/qa-tester.md": frozenset({"33319abf71739e0b37b527f0a56cba348f838e78d7282e1f988489302f776dad", "6fcde0807e9af54f12cb8ed9ff793cc18f8f8c920770d278841c5d3482be28a2", "8c1fc764b6f9e75a44035823845bc237ae4a60153ff74d8f37bd75b6d7d78639", "9c1ce3549e4ecd2a57b610fb6abe339d4494d9d31d9898c895fd5a258fe15958"}),
 }
 
 
@@ -95,6 +110,51 @@ def sanitize_payload_bytes(content: bytes) -> bytes:
     except UnicodeDecodeError:
         return content
     return text.replace("P.A.C.O.", "Project").replace("PACO", "Project").replace("@jarvis", "@orchestrator").encode("utf-8")
+
+
+def matches_legacy_core_agent_hash(rel_path: str, raw_bytes: bytes) -> bool:
+    """Return True if `raw_bytes` (LF raw or sanitized) matches a known upstream CORE_AGENT_FILES digest."""
+    known = LEGACY_CORE_AGENT_LF_HASHES.get(rel_path, frozenset())
+    if not known:
+        return False
+    lf_bytes = raw_bytes.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    san_lf_bytes = sanitize_payload_bytes(raw_bytes).replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    return bool({hashlib.sha256(lf_bytes).hexdigest(), hashlib.sha256(san_lf_bytes).hexdigest()} & known)
+
+
+def build_refreshed_core_lock_bytes(
+    target_root: pathlib.Path,
+    writes: Sequence[tuple[str, bytes]],
+    core_agent_files: frozenset[str],
+) -> bytes | None:
+    """Recompute `owner == 'core'` SHA-256 entries and `content_digest` in target `squad.lock.json` v2."""
+    core_writes = [(rel, data) for rel, data in writes if rel in core_agent_files]
+    if not core_writes:
+        return None
+    lock_path = _resolve_safe_member(target_root, ".agents/squad.lock.json")
+    if not lock_path.exists():
+        return None
+    if not lock_path.is_file():
+        raise SyncConfigError(f"Invalid squad lock path '{lock_path}': expected a regular file.")
+    try:
+        payload = json.loads(lock_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise SyncConfigError(f"Corrupt or unreadable squad lock file '{lock_path}': {exc}") from exc
+    if not isinstance(payload, dict) or payload.get("schema_version") != 2 or not isinstance(payload.get("files"), dict):
+        return None
+    files_map = payload["files"]
+    changed = False
+    for rel, data in core_writes:
+        meta = files_map.get(rel)
+        if isinstance(meta, dict) and meta.get("owner") == "core":
+            new_sha = hashlib.sha256(data).hexdigest()
+            if meta.get("sha256") != new_sha:
+                meta["sha256"] = new_sha
+                changed = True
+    if not changed:
+        return None
+    payload["content_digest"] = compute_content_digest(payload)
+    return (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
 def is_consumer_protected(rel_path: str) -> bool:

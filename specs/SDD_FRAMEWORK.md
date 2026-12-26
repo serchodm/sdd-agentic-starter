@@ -162,13 +162,13 @@ flowchart TD
 - **Criterio de salida:** Identificador asignado en `specs/BACKLOG.md`, estado inicial `Candidate` o `Backlog` y carpeta del expediente creada (`specs/features/`, `specs/changes/`, `specs/bugs/` o `.sdd/framework/work-items/`).
 
 ### Gate 1: Especificación Funcional (`01-spec.md`)
-- Se redacta la definición funcional enfocándose en el *qué* y el *para qué*, sin condicionar la tecnología interna.
-- **Contenido obligatorio:**
-  - Contexto de negocio y actores involucrados.
-  - Historias de Usuario estructuradas.
-  - Matriz exhaustiva de criterios de aceptación con ejemplos y datos concretos (formato Given-When-Then / EARS).
-  - Flujo principal, flujos alternativos y flujos de excepción (fallos de red, accesos no autorizados, datos inválidos).
-  - Casos explícitamente fuera de alcance (*Out of Scope*) para evitar desviaciones.
+- Se redacta la definición funcional enfocándose en el *qué* y el *para qué*, sin condicionar la tecnología interna, bajo una arquitectura obligatoria de **Doble Capa en Gate 1**:
+  - **Capa 1 — Claridad Ejecutiva y Funcional para Decisión Humana (`§0` + Columna `En Sencillo`):**
+    - Sección inicial `## 0. Resumen Ejecutivo y Funcional en Lenguaje Sencillo (Guía de Aprobación Gate 1)` con los tres subapartados obligatorios: `🎯 Objetivo en una frase`, `📋 Qué se va a hacer, punto por punto` y `🛡️ Qué NO se toca / Límites claros`.
+    - Columna `En Sencillo (Qué significa en la práctica)` inmediatamente adyacente a `Cláusula EARS (Sintaxis Formal Canónica)` en la tabla de requisitos.
+  - **Capa 2 — Rigor Contractual Determinista para Ingeniería (`§1`–`§8`):**
+    - Fuentes registradas (`SRC-###`), registro de ambigüedades (`AMB-###`), contexto de negocio y actores, Historias de Usuario estructuradas, alcance *In-Scope* / *Out-of-Scope*, cláusulas canónicas **EARS**, reglas de negocio (`RN-###`), *Example Mapping* con datos concretos, métricas cuantitativas *Planguage*, criterios de aceptación **Given-When-Then** (flujo principal, alternativos y de excepción) y *Pre-Mortem Inverso*.
+- **Protocolo de Presentación en Pantalla para Sign-off (`Gate 1 Approved`):** Al solicitar `[x] Gate 1 Approved (Human Sign-off)` en el chat, `@functional-analyst` y `@orchestrator` deben mostrar en pantalla dicho Resumen Ejecutivo y Funcional (`🎯 Objetivo en una frase`, `📋 Qué se va a hacer, punto por punto`, `🛡️ Qué NO se toca` y enlace a `01-spec.md`), prohibiendo resúmenes crípticos de rutas o siglas.
 - **Aprobación:** Requiere revisión y visto bueno explícito del usuario (`[x] Gate 1 Approved (Human Sign-off)`).
 
 ### Gate 2: Especificación Técnica y Contratos (`02-tech-spec.md`)
@@ -323,7 +323,7 @@ Cuando una alteración cambia el diseño visual, la tecnología, las dependencia
    - Todo cambio sobre una Feature `Done` exige crear un expediente independiente bajo `specs/changes/CR-<NUM>-<kebab-case-name>/`.
    - Si un cambio transversal impacta a $N$ Features ya completadas, **se deben crear $N$ Change Requests independientes (1 CR por cada Feature afectada)**, aislando el delta funcional, técnico y de tareas de cada módulo.
 3. **Estructura y Gates del Expediente (`specs/changes/CR-<NUM>-<kebab-case-name>/`):**
-   - **Gate 1 (`01-spec.md`):** Requerimientos del cambio, alcance delta respecto a la Feature base, nuevas US y criterios de aceptación Given-When-Then. **Requiere validación y aprobación explícita del usuario (`[ ] Gate 1 Approved (Human Sign-off)`).**
+   - **Gate 1 (`01-spec.md`):** Incluye `## 0. Resumen Ejecutivo y Funcional en Lenguaje Sencillo`, alcance delta respecto a la Feature base, matriz comparativa `Antes vs. Después`, nuevas US, requisitos delta EARS con columna `En Sencillo` y criterios de aceptación `Given-When-Then`, bajo el mismo protocolo de presentación en pantalla en el chat (`🎯 Objetivo en una frase`, `📋 Qué se va a hacer, punto por punto`, `🛡️ Qué NO se toca` y enlace a `01-spec.md`). **Requiere validación y aprobación explícita del usuario (`[ ] Gate 1 Approved (Human Sign-off)`).**
    - **Gate 2 (`02-tech-spec.md`):** Arquitectura delta modificada, contratos y análisis de impacto/rendimiento. **Requiere validación y aprobación explícita del usuario (`[ ] Gate 2 Approved (Human Sign-off)`).**
    - **Gate 3 (`03-tasks.md`):** Desglose atómico de tareas secuenciadas en bloques DAG con comandos deterministas de verificación. **Requiere validación y aprobación explícita del usuario (`[ ] Gate 3 Approved (Human Sign-off)`).**
    - **Gate 4:** Implementación delta guiada por bloques DAG, tests y 4 auditorías QA en verde.

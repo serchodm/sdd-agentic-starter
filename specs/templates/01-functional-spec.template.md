@@ -10,6 +10,23 @@
 
 ---
 
+## 0. Resumen Ejecutivo y Funcional en Lenguaje Sencillo (Guía de Aprobación Gate 1)
+> 👤 **Capa de Decisión Humana (Obligatoria en `01-spec.md` y en la presentación por pantalla del chat al pedir Sign-off de Gate 1):** Explica sin jerga interna ni siglas crípticas qué va a aprobar el Stakeholder / Product Owner.
+
+### 🎯 Objetivo en una frase
+[Qué necesidad resuelve esta funcionalidad y qué valor directo aporta, explicado en una sola frase clara sin tecnicismos internos.]
+
+### 📋 Qué se va a hacer, punto por punto (explicado sencillo)
+1. **[Comportamiento o capacidad 1]**: [Explicación en lenguaje cotidiano de qué hará el sistema, cómo interactúa el usuario y qué resultado obtendrá.]
+2. **[Comportamiento o flujo 2]**: [Explicación clara punto por punto.]
+3. **[Garantía de seguridad / respaldo ante fallos]**: [Qué ocurre de forma segura si falta un dato o falla un servicio.]
+
+### 🛡️ Qué NO se toca / Límites claros
+- **[Módulos o comportamientos existentes intactos]**: [Qué partes actuales del sistema no sufren ningún cambio para garantizar cero sorpresas.]
+- **[Fuera de alcance en esta entrega]**: [Qué queda expresamente excluido o pospuesto.]
+
+---
+
 ## 1. Resumen, Contexto y Claridad Epistémica (`morluto/rea`)
 - **Problema y Valor de Negocio**: [Descripción concisa de la funcionalidad y el valor medible que aporta.]
 - **Hechos Observados (Observations)**: [Contratos existentes, tablas actuales o paquetes verificados en el workspace.]
@@ -65,14 +82,14 @@
 ## 4. Requisitos del Sistema bajo Protocolo EARS (Easy Approach to Requirements Syntax)
 > ⚠️ **Obligatorio para `@functional-analyst` y `@ai-architect`**: Todo requisito y regla de negocio debe formularse siguiendo uno de los patrones canónicos EARS ([`.agents/rules/03-ears-requirements.md`](file:///c:/Projects/sdd-agentic-starter/.agents/rules/03-ears-requirements.md)). `@orchestrator` auditará esta tabla como Definition of Ready antes de autorizar Gate 2.
 
-| ID Requisito | Fuente | Patrón EARS | Cláusula EARS (Sintaxis Formal Canónica) | Componente Afectado |
-|---|---|---|---|---|
-| `RF-001` | `SRC-001` | `Ubiquitous` | `El sistema [Sistema] deberá [comportamiento global permanente]` | [Core / Seguridad] |
-| `RF-002` | `SRC-001` | `Event-driven` | `CUANDO [evento disparador / orden], el sistema [Sistema] deberá [respuesta]` | [API / UI] |
-| `RF-003` | `SRC-001` | `State-driven` | `MIENTRAS [el sistema esté en estado X], el sistema [Sistema] deberá [respuesta]` | [FSM / Audio / UI] |
-| `RF-004` | `SRC-001` | `Unwanted` | `SI [condición anómala, timeout o error], ENTONCES el sistema [Sistema] deberá [respuesta fail-closed]` | [Error Handling] |
-| `RF-005` | `SRC-001` | `Optional` | `DONDE [funcionalidad o API key esté configurada], el sistema [Sistema] deberá [respuesta]` | [Config / Plugins] |
-| `RF-006` | `SRC-001` | `Complex` | `MIENTRAS [estado], CUANDO/SI [evento o silencio], el sistema [Sistema] deberá [respuesta]` | [Multi-Estado] |
+| ID Requisito | Fuente | Patrón EARS | Cláusula EARS (Sintaxis Formal Canónica) | En Sencillo (Qué significa en la práctica) | Componente Afectado |
+|---|---|---|---|---|---|
+| `RF-001` | `SRC-001` | `Ubiquitous` | `El sistema [Sistema] deberá [comportamiento global permanente]` | [Explicación práctica: qué regla o protección se aplica siempre sin excepción.] | [Core / Seguridad] |
+| `RF-002` | `SRC-001` | `Event-driven` | `CUANDO [evento disparador / orden], el sistema [Sistema] deberá [respuesta]` | [Explicación práctica: qué pasa inmediatamente cuando el usuario o sistema hace esta acción.] | [API / UI] |
+| `RF-003` | `SRC-001` | `State-driven` | `MIENTRAS [el sistema esté en estado X], el sistema [Sistema] deberá [respuesta]` | [Explicación práctica: qué hace el sistema de forma continua mientras dura este estado.] | [FSM / Audio / UI] |
+| `RF-004` | `SRC-001` | `Unwanted` | `SI [condición anómala, timeout o error], ENTONCES el sistema [Sistema] deberá [respuesta fail-closed]` | [Explicación práctica: cómo protege o avisa el sistema si algo falla o falta un dato.] | [Error Handling] |
+| `RF-005` | `SRC-001` | `Optional` | `DONDE [funcionalidad o API key esté configurada], el sistema [Sistema] deberá [respuesta]` | [Explicación práctica: qué capacidad extra se activa solo cuando esta opción está habilitada.] | [Config / Plugins] |
+| `RF-006` | `SRC-001` | `Complex` | `MIENTRAS [estado], CUANDO/SI [evento o silencio], el sistema [Sistema] deberá [respuesta]` | [Explicación práctica: qué ocurre cuando coinciden este estado y este evento.] | [Multi-Estado] |
 
 ---
 
@@ -139,4 +156,4 @@
 
 ## 8. Aprobación Formal Gate 1 (`RN-SDD-HUMAN-GATE-OWNERSHIP`)
 > ⚠️ **Exclusivo para el Stakeholder Humano** (Los agentes de IA tienen prohibido marcar esta casilla por su cuenta):
-- [ ] **Gate 1 Approved (Human Sign-off):** El alcance funcional, requisitos EARS, ejemplos concretos, métricas Planguage y criterios BDD han sido revisados y validados.
+- [ ] **Gate 1 Approved (Human Sign-off):** El resumen en lenguaje sencillo (§0), el alcance funcional, los requisitos EARS + columna `En Sencillo`, los ejemplos concretos, métricas Planguage y criterios BDD han sido revisados y validados.

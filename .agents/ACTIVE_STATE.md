@@ -1,15 +1,15 @@
 # SDD Starter — Active Session Pointer (Managed by @orchestrator)
-- **Timestamp:** 2026-12-20 09:37 UTC
-- **Active Work Item:** `REL-1.6.0`
-- **Active Branch:** `release/v1.6.0`
+- **Timestamp:** 2026-12-26 16:32 UTC
+- **Active Work Item:** `REL-1.6.1`
+- **Active Branch:** `release/v1.6.1`
 - **Spec Folder Path:** None
 - **Current Gate:** `RELEASE_STAGING`
 - **Active Worktrees:** None
-- **Recommended Model Tier:** Fast / Cost-Efficient Execution Tier (`/gate6-release` for `REL-v1.6.0` / `T-13`)
-- **Last Completed Milestone:** **`FWK-022` (`RFC-012`, `v1.6.0`) Gate 5 (`T-12`) DONE & CERTIFIED**: `28` Core Agent Skills + `109` Pack Skills (`0` `.agents/workflows/`, `0` `*.bak`), `/swarm-continue`, `sdd_sync_prune.py` (`245L`) + `sdd_sync.py` (`387L`), `193/193` tests OK, Santa `GATE_4` (`NICE + NICE`) and Santa `GATE_5` (`NICE + NICE` Round 2), bilingual 0DD living docs, `ADR-016`, `TRACEABILITY-MATRIX.md` (`RF-2201`..`RF-2210`), `BACKLOG.md` closed (`RFC-012`: `Implementado / Done`, `FWK-022`: `Done`).
-- **Next Execution Target (New Clean Session — Gate 6 Release Readiness `T-13`):**
-  1. Invoke `/gate6-release` (`v1.6.0`) to prepare `specs/releases/REL-v1.6.0.md` and `CHANGELOG.md` (`sdd_cli.py release prepare --version v1.6.0` + `release changelog --version v1.6.0`), leaving `[ ] Gate 6 Approved (Human Sign-off)` unchecked for explicit human approval (`RN-SDD-HUMAN-GATE-OWNERSHIP`).
+- **Recommended Model Tier:** High-Reasoning Architecture Tier (Session A: `Gate 6` `v1.6.1` or `RFC-013` + Gates 1–3 for `FWK-024`)
+- **Last Completed Milestone:** **Gate 5 (`0DD`) Closed for `FWK-031-gate1-dual-layer-clarity` (`RFC-017` / `v1.6.1`)**: `198/198` offline tests across `19` modules, `OVER_500=0`, active `.agents/` `< 25k` tokens, `ci-verify --mode framework` PASS (13 checks), Santa `GATE_4` & `GATE_5` unanimous `NICE + NICE`.
+- **Next Execution Target (New Clean Session):**
+  1. Obtener firma humana explícita `[x] Gate 6 Approved (Human Sign-off)` en `specs/releases/REL-v1.6.1.md`, ejecutar `sdd release verify --version 1.6.1 --stage finish` y abrir la PR `release/v1.6.1 -> main` mediante `sdd git release-finish --version 1.6.1`.
 - **Mandatory Context Files (MAX 4 FILES):**
-  1. `.agents/skills/gate6-release/SKILL.md`
-  2. `.sdd/framework/BACKLOG.md`
+  1. `specs/releases/REL-v1.6.1.md`
+  2. `CHANGELOG.md`
   3. `.agents/ACTIVE_STATE.md`
