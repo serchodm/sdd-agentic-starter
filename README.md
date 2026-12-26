@@ -5,7 +5,7 @@
 **Governance-First, Multi-Agent, Stack-Agnostic Software Delivery Architecture**
 
 [![Governance](https://img.shields.io/badge/Governance-Gate_S0_to_Gate_6-blue)](#sdd-lifecycle-en)
-[![Release](https://img.shields.io/badge/Release-v1.6.0-teal)](CHANGELOG.md)
+[![Release](https://img.shields.io/badge/Release-v1.6.1-teal)](CHANGELOG.md)
 [![Base Agents](https://img.shields.io/badge/Base_Agents-9_Active_+_19_Opt--In-purple)](#agent-squad-en)
 [![Stack Packs](https://img.shields.io/badge/Stack_Packs-25_Packs_(30_Specialists)-emerald)](#stack-packs-en)
 [![Agent Skills](https://img.shields.io/badge/Agent_Skills-28_Core_%7C_109_Pack-orange)](#skills-workflows-en)
