@@ -1,19 +1,24 @@
 {
-  "active_work_item_id": "REL-1.6.1",
-  "branch": "feat/fwk-031-gate1-dual-layer-clarity",
+  "active_work_item_id": "FWK-024-gate-digest",
+  "spec_dir": ".sdd/framework/work-items/FWK-024-gate-digest",
+  "branch": "feat/fwk-024-gate-digest",
   "worktree": null,
-  "status": "IDLE",
-  "gate_1_approved": false,
-  "gate_2_approved": false,
-  "gate_3_approved": false,
-  "approved_by_human": false,
+  "status": "IN_PROGRESS",
+  "gate_1_approved": true,
+  "gate_2_approved": true,
+  "gate_3_approved": true,
+  "approved_by_human": true,
   "enforce_gate_seals": true,
-  "gate_seals": {},
+  "gate_seals": {
+    "1": "sha256:6b4b86068142c2230a75c63f168ff6dfe2a7d9ba9d6ad1058cd0ba102814a3c5",
+    "2": "sha256:4dbfd87bfe0bc174e2e913f3db9437bf5b785859c5a9de30aaaab8d8475b41c6",
+    "3": "sha256:3974bbfde2cae2b344905cdcff0872fcff053b24b16a1d6f86005fd325926904"
+  },
   "git": {
-    "branch_name": "release/v1.6.1",
+    "branch_name": "feat/fwk-024-gate-digest",
     "worktree_path": null,
-    "status": "RELEASE_STAGING",
-    "updated_at": "2026-12-26T16:32:06+00:00",
+    "status": "IN_PROGRESS",
+    "updated_at": "2026-12-27T08:49:00+00:00",
     "base_branch": "develop"
   }
 }
