@@ -1,16 +1,16 @@
 # SDD Starter — Active Session Pointer (Managed by @orchestrator)
-- **Timestamp:** 2026-12-29 01:08 UTC
-- **Active Work Item:** `FWK-024-gate-digest`
+- **Timestamp:** 2026-12-29 01:24 UTC
+- **Active Work Item:** `None`
 - **Active Branch:** `feat/fwk-024-gate-digest`
-- **Spec Folder Path:** `.sdd/framework/work-items/FWK-024-gate-digest`
-- **Current Gate:** `IN_PROGRESS`
+- **Spec Folder Path:** None
+- **Current Gate:** `IDLE`
 - **Active Worktrees:** None
-- **Recommended Model Tier:** Fast Execution Tier (Session B: Gate 4 DAG Waves via `/swarm-continue` o `/continue`)
-- **Last Completed Milestone:** **Wave 3 (`T-04`: `204/204` tests, `ci-verify --mode framework` PASS, 4/4 QA Audits PASS, `/santa-loop` `GATE_4` unanimous `NICE + NICE` Round 1) & Gate 3 Re-Sealed** (`2026-12-29`).
-- **Next Execution Target (Session B — Gate 5 0DD):**
-  1. **Oleada 4 (`BLOCK_C`, En curso):** `T-05` (`@documentator`: docs 0DD bilingüe, `/santa-loop` `GATE_5`, cierre `Done` en `.sdd/framework/BACKLOG.md`, reseteo `IDLE`, `ci-verify --mode framework` y `git push origin feat/fwk-024-gate-digest`).
+- **Recommended Model Tier:** High-Reasoning Architecture Tier (Session A: siguiente Work Item en `.sdd/framework/BACKLOG.md` o integración de `feat/fwk-024-gate-digest` en `develop`)
+- **Last Completed Milestone:** **Gate 5 (`0DD`) Closed for `FWK-024-gate-digest` (`RFC-013` / `v1.7.0`)**: `204/204` offline tests across `20` modules, `OVER_500=0`, active `.agents/` `< 25k` tokens (`01-sdd-lifecycle.md` `1,822 B`), `ci-verify --mode framework` PASS, 4/4 QA Audits PASS, Santa `GATE_4` (R1) & `GATE_5` (R2) unanimous `NICE + NICE`.
+- **Next Execution Target (New Clean Session):**
+  1. Integrar `feat/fwk-024-gate-digest` en `develop` o abrir Sesión A limpia para `FWK-023` (`RFC-013` `/micro-change`) desde `.sdd/framework/BACKLOG.md`.
 - **Mandatory Context Files (MAX 4 FILES):**
-  1. `.sdd/framework/work-items/FWK-024-gate-digest/02-tech-spec.md`
-  2. `.sdd/framework/work-items/FWK-024-gate-digest/03-tasks.md`
+  1. `.sdd/framework/BACKLOG.md`
+  2. `specs/SDD_FRAMEWORK.md`
   3. `.agents/ACTIVE_STATE.md`
-  4. `specs/STACK.md`
+  4. `docs/knowledge/SYSTEM_TOPOLOGY.md`

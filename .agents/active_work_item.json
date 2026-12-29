@@ -1,24 +1,20 @@
 {
-  "active_work_item_id": "FWK-024-gate-digest",
-  "spec_dir": ".sdd/framework/work-items/FWK-024-gate-digest",
+  "active_work_item_id": null,
+  "spec_dir": null,
   "branch": "feat/fwk-024-gate-digest",
   "worktree": null,
-  "status": "IN_PROGRESS",
-  "gate_1_approved": true,
-  "gate_2_approved": true,
-  "gate_3_approved": true,
-  "approved_by_human": true,
+  "status": "IDLE",
+  "gate_1_approved": false,
+  "gate_2_approved": false,
+  "gate_3_approved": false,
+  "approved_by_human": false,
   "enforce_gate_seals": true,
-  "gate_seals": {
-    "1": "sha256:6b4b86068142c2230a75c63f168ff6dfe2a7d9ba9d6ad1058cd0ba102814a3c5",
-    "2": "sha256:4dbfd87bfe0bc174e2e913f3db9437bf5b785859c5a9de30aaaab8d8475b41c6",
-    "3": "sha256:64b5802b4407ed0819b12d9a219eb785405fa8eb304807df1265963fc1503f1c"
-  },
+  "gate_seals": {},
   "git": {
     "branch_name": "feat/fwk-024-gate-digest",
     "worktree_path": null,
-    "status": "IN_PROGRESS",
-    "updated_at": "2026-12-27T08:49:00+00:00",
+    "status": "IDLE",
+    "updated_at": "2026-12-29T01:24:00+00:00",
     "base_branch": "develop"
   }
 }
