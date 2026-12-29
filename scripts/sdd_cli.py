@@ -173,6 +173,7 @@ DISPATCH_MAP = {
     "tokens": ROOT_DIR / ".agents" / "scripts" / "sdd_token_usage.py",
     "approve-gate": ROOT_DIR / "scripts" / "sdd_gate_seal.py",
     "verify-gates": ROOT_DIR / "scripts" / "sdd_gate_seal.py",
+    "gate-digest": ROOT_DIR / "scripts" / "sdd_gate_digest.py",
     "ci-verify": ROOT_DIR / "scripts" / "sdd_ci.py",
     "release": ROOT_DIR / "scripts" / "sdd_release.py",
     "adopt": ROOT_DIR / "scripts" / "sdd_brownfield.py",
@@ -201,6 +202,7 @@ Comandos Disponibles:
     tokens           Telemetría de consumo de tokens y contexto multi-IDE
     approve-gate     Sella criptográficamente (SHA-256) los Gates 1..3 aprobados
     verify-gates     Verifica la integridad SHA-256 de los artefactos de Gates 1..3
+    gate-digest      Genera la ficha Decision Digest anti-fatiga de Gates 1..3 (text|markdown|json)
     ci-verify        Motor de verificación CI-agnóstico (auto|framework|project)
     release          Motor Gate 6 Release Readiness y CHANGELOG.md (prepare|changelog|verify)
     adopt            Motor de adopción brownfield no destructivo (--dry-run|--apply)
@@ -221,6 +223,7 @@ Ejemplos:
     ./sdd portfolio graph --format json
     ./sdd work-item show
     ./sdd work-item set FEAT-001
+    ./sdd gate-digest --format text
     ./sdd approve-gate --embed-inline
     ./sdd verify-gates
     ./sdd git status

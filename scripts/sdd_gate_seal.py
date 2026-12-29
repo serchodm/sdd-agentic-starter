@@ -17,7 +17,16 @@ for _p in (str(_REPO_ROOT), str(_REPO_ROOT / ".agents" / "scripts")):
 
 from scripts.sdd_git_state import GitRunner, acquire_file_lock, atomic_write_text, sanitize_worktree_id, sync_active_state_md  # noqa: E402
 from sdd_immutable_feature_guard import resolve_repo_relative_path  # noqa: E402
-from sdd_stack_gate_guard import is_link_or_junction, strip_non_normative_markdown  # noqa: E402
+from sdd_stack_gate_guard import is_link_or_junction  # noqa: E402
+
+
+def _load_gate_digest():
+    """Lazy-load sdd_gate_digest to avoid circular imports with sdd_healthcheck."""
+    try:
+        from scripts import sdd_gate_digest
+    except ImportError:
+        import sdd_gate_digest
+    return sdd_gate_digest
 
 _ALLOWED_SPEC_BUCKETS = ("specs/features", "specs/changes", "specs/bugs", ".sdd/framework/work-items")
 _PROMOTABLE_STATUSES = (None, "", "IDLE", "PENDING_APPROVAL")
@@ -146,7 +155,7 @@ def is_brownfield_mined_baseline(spec_dir: pathlib.Path) -> bool:
     if is_link_or_junction(spec_dir) or not spec_dir.is_dir() or is_link_or_junction(spec_doc) or not spec_doc.is_file():
         return False
     try:
-        cleaned = strip_non_normative_markdown(spec_doc.read_text(encoding="utf-8").lstrip("\ufeff"))
+        cleaned = _load_gate_digest().sanitize_markdown_normative(spec_doc.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError):
         return False
     return bool(_BROWNFIELD_ORIGIN_RE.search(cleaned))
@@ -183,6 +192,10 @@ def verify_work_item_gate_seals(
     require_seals: bool = False,
 ) -> tuple[bool, str]:
     """Verify Gate 1..3 SHA-256 seals against state and/or inline markers in fail-closed mode."""
+    try:
+        repo_root = _load_gate_digest().resolve_safe_repo_root(repo_root, _REPO_ROOT)
+    except ValueError as exc:
+        return False, f"SDD Gate Cryptographic Seal Violation: {exc}"
     if state is None:
         agents_dir = repo_root / ".agents"
         state_file = agents_dir / "active_work_item.json"
@@ -249,11 +262,12 @@ def verify_work_item_gate_seals(
 def _validate_approved_gate_doc(doc_path: pathlib.Path, gate_num: int) -> str:
     if is_link_or_junction(doc_path) or not doc_path.is_file():
         raise ValueError(f"Gate {gate_num} file '{doc_path}' is missing or a symlink/junction.")
+    gd = _load_gate_digest()
     raw_text = doc_path.read_text(encoding="utf-8")
-    cleaned = strip_non_normative_markdown(raw_text)
-    marker_re = re.compile(rf"\[[xX]\]\s*(?:\*\*)?Gate\s+{gate_num}\s+Approved(?:\*\*)?", re.IGNORECASE)
-    if not marker_re.search(cleaned):
+    cleaned = gd.sanitize_markdown_normative(raw_text)
+    if not gd.is_gate_signed_off(cleaned, gate_num):
         raise ValueError(f"'{doc_path.name}' lacks a valid '[x] Gate {gate_num} Approved' sign-off marker.")
+    marker_re = re.compile(rf"\[[xX]\]\s*(?:\*\*)?Gate\s+{gate_num}\s+Approved(?:\*\*)?", re.IGNORECASE)
     body_only = re.sub(rf"^.*{marker_re.pattern}.*$", "", cleaned, flags=re.MULTILINE)
     meaningful = re.sub(r"[\s#*\-_`>:|.\[\]()]+", "", body_only)
     if len(cleaned.strip()) < 20 or len(meaningful) < 8:
@@ -302,9 +316,12 @@ def _sync_approved_markdown(
 
 
 def seal_work_item_gates(
-    repo_root: pathlib.Path, work_item_id: str | None = None, *, gates: Sequence[int] = (1, 2, 3), embed_inline: bool = False
+    repo_root: pathlib.Path, work_item_id: str | None = None, *, gates: Sequence[int] = (1, 2, 3),
+    embed_inline: bool = False, strict_dual_layer: bool = False,
 ) -> dict[str, str]:
     """Compute and persist SHA-256 seals and approval flags for Gates 1..3 in active_work_item.json."""
+    gd = _load_gate_digest()
+    repo_root = gd.resolve_safe_repo_root(repo_root, _REPO_ROOT)
     agents_dir, state_file = repo_root / ".agents", repo_root / ".agents" / "active_work_item.json"
     if is_link_or_junction(agents_dir):
         raise ValueError(".agents directory cannot be a symlink or junction.")
@@ -340,10 +357,16 @@ def seal_work_item_gates(
             raw_text = _validate_approved_gate_doc(doc_path, g)
             digest = compute_gate_doc_sha256(raw_text)
             new_seals[str(g)] = digest
-            if embed_inline:
+            prev_inline = extract_inline_gate_seal(raw_text, g)
+            if embed_inline or (prev_inline not in (None, "INVALID") and prev_inline.lower() != digest.lower()):
                 cleaned = raw_text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
                 kept = [line for line in cleaned.split("\n") if not _SEAL_LINE_RE.match(line)]
                 inline_updates.append((doc_path, "\n".join(kept).rstrip() + f"\n\n<!-- sdd:gate-seal gate={g} sha256={digest.split(':', 1)[1]} -->\n"))
+        digest_report = gd.build_gate_digest(
+            repo_root, active_id or None, gates=target_gates, strict_dual_layer=strict_dual_layer,
+            _spec_dir=(spec_dir, rel_spec), _state=state,
+        )
+        gd.assert_no_digest_blockers(digest_report, gates=target_gates, ignore_codes=("TAMPERED_GATE_SEAL",))
         for doc_path, updated_doc in inline_updates:
             doc_path.write_text(updated_doc, encoding="utf-8")
 
@@ -388,8 +411,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--approve", action="store_true", help="Compute and seal approved Gates 1..3.")
     parser.add_argument("--embed-inline", action="store_true", help="Also embed inline HTML gate-seal comments.")
     parser.add_argument("--verify", action="store_true", help="Verify cryptographic seals for Gates 1..3.")
+    parser.add_argument("--no-digest", action="store_true", help="Suppress Decision Digest output (blockers remain enforced).")
+    parser.add_argument("--strict-dual-layer", action="store_true", help="Escalate missing Gate 1 §0/En Sencillo to BLOCKER.")
+    parser.add_argument("--digest-format", choices=("text", "markdown", "json"), default="text", help="Decision Digest format.")
     args = parser.parse_args(argv)
-    repo_root = args.repo_root.resolve()
+    gd = _load_gate_digest()
+    try:
+        repo_root = gd.resolve_safe_repo_root(args.repo_root, _REPO_ROOT)
+    except ValueError as exc:
+        print(f"[ERROR] {exc}")
+        return 1
 
     if args.verify and not args.approve:
         ok, msg = verify_work_item_gate_seals(repo_root, require_seals=True)
@@ -397,13 +428,21 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if ok else 1
 
     try:
-        seals = seal_work_item_gates(repo_root, work_item_id=args.work_item, embed_inline=args.embed_inline)
-        print(f"[OK] Sealed gates for active work item: {json.dumps(seals)}")
+        seals = seal_work_item_gates(
+            repo_root, work_item_id=args.work_item, embed_inline=args.embed_inline, strict_dual_layer=args.strict_dual_layer
+        )
         if args.verify:
             ok, msg = verify_work_item_gate_seals(repo_root, require_seals=True)
             if not ok:
                 print(f"[ERROR] {msg}")
                 return 1
+        if not args.no_digest:
+            post_report = gd.build_gate_digest(repo_root, None, strict_dual_layer=args.strict_dual_layer)
+            if args.digest_format == "json":
+                print(json.dumps({**post_report.to_dict(), "sealed_gates": seals}, indent=2, ensure_ascii=False))
+                return 0
+            print(gd.render_gate_digest(post_report, args.digest_format), end="")
+        print(f"[OK] Sealed gates for active work item: {json.dumps(seals)}")
         return 0
     except (OSError, ValueError, RuntimeError, json.JSONDecodeError) as exc:
         print(f"[ERROR] {exc}")
