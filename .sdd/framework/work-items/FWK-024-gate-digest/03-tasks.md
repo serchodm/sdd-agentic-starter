@@ -68,7 +68,7 @@ flowchart TD
   - *Contrato de referencia*: `02-tech-spec.md` §1.1, §1.2, §7.1, §7.2 (`RF-2401`..`RF-2407`, `CA-2401`..`CA-2406`)
   - *Comando de verificación DoD*: `uv run python -m unittest tests/test_sdd_gate_digest.py -v`
 
-- [ ] `T-04` [`@qa-tester`] `[SEQUENTIAL: Requiere T-03]`: Ejecutar en modo solo lectura la suite determinista completa (`uv run python -m unittest discover -s tests -v`), `uv run python scripts/sdd_cli.py ci-verify --mode framework` (`13` checks en `PASS`), dogfooding `uv run python scripts/sdd_cli.py gate-digest --work-item FWK-024 --require-clean --format text`, las 4 auditorías QA (`sdd-spec-compliance-audit`, `sdd-silent-failure-audit`, `sdd-test-quality-audit`, `sdd-security-audit`) y `/santa-loop` en frontera `GATE_4` (`>= 2` bloques DAG -> veredicto unánime `NICE + NICE`).
+- [x] `T-04` [`@qa-tester`] `[SEQUENTIAL: Requiere T-03]`: Ejecutar en modo solo lectura la suite determinista completa (`uv run python -m unittest discover -s tests -v`), `uv run python scripts/sdd_cli.py ci-verify --mode framework` (`13` checks en `PASS`), dogfooding `uv run python scripts/sdd_cli.py gate-digest --work-item FWK-024 --require-clean --format text`, las 4 auditorías QA (`sdd-spec-compliance-audit`, `sdd-silent-failure-audit`, `sdd-test-quality-audit`, `sdd-security-audit`) y `/santa-loop` en frontera `GATE_4` (`>= 2` bloques DAG -> veredicto unánime `NICE + NICE`).
   - *Zona Ownership Map*: `gate-digest-offline-tests`
   - *Archivos exactos*: `N/A`
   - *Contrato de referencia*: `02-tech-spec.md` §1.1, §7.1, §7.2 (`RF-2407`, `CA-2406`)
@@ -90,4 +90,4 @@ flowchart TD
 > ⚠️ **Exclusivo para el Stakeholder Humano** (Los agentes de IA tienen prohibido marcar esta casilla por su cuenta):
 - [x] **Gate 3 Approved (Human Sign-off):** El grafo de dependencias DAG (`3` bloques, `4` oleadas, `5` tareas), los `Write-Sets` 100 % disjuntos alineados con el `sdd:ownership-map` de Gate 2 y los comandos deterministas de verificación DoD están autorizados para sellar Gates 1–3 y ejecutar Gate 4–5 en Sesión B limpia.
 
-<!-- sdd:gate-seal gate=3 sha256=2a42a16291291e9f33a11538b3533d851ddc3882c46e4e16ad62f0eaddd36506 -->
+<!-- sdd:gate-seal gate=3 sha256=64b5802b4407ed0819b12d9a219eb785405fa8eb304807df1265963fc1503f1c -->

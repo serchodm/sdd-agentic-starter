@@ -12,7 +12,7 @@
   "gate_seals": {
     "1": "sha256:6b4b86068142c2230a75c63f168ff6dfe2a7d9ba9d6ad1058cd0ba102814a3c5",
     "2": "sha256:4dbfd87bfe0bc174e2e913f3db9437bf5b785859c5a9de30aaaab8d8475b41c6",
-    "3": "sha256:2a42a16291291e9f33a11538b3533d851ddc3882c46e4e16ad62f0eaddd36506"
+    "3": "sha256:64b5802b4407ed0819b12d9a219eb785405fa8eb304807df1265963fc1503f1c"
   },
   "git": {
     "branch_name": "feat/fwk-024-gate-digest",
