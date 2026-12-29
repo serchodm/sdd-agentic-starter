@@ -1,6 +1,7 @@
 {
-  "active_work_item_id": "REL-1.6.1",
-  "branch": "feat/fwk-031-gate1-dual-layer-clarity",
+  "active_work_item_id": null,
+  "spec_dir": null,
+  "branch": "feat/fwk-024-gate-digest",
   "worktree": null,
   "status": "IDLE",
   "gate_1_approved": false,
@@ -10,10 +11,10 @@
   "enforce_gate_seals": true,
   "gate_seals": {},
   "git": {
-    "branch_name": "release/v1.6.1",
+    "branch_name": "feat/fwk-024-gate-digest",
     "worktree_path": null,
-    "status": "RELEASE_STAGING",
-    "updated_at": "2026-12-26T16:32:06+00:00",
+    "status": "IDLE",
+    "updated_at": "2026-12-29T01:24:00+00:00",
     "base_branch": "develop"
   }
 }

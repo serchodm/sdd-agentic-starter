@@ -13,6 +13,7 @@
 | **Gate 5** | Work Item | `docs/es/`, `docs/en/`, `docs/knowledge/`, `TRACEABILITY-MATRIX.md`, `git push` | @documentator |
 
 > **Gate 1 en Chat:** `01-spec.md` incluye `## 0. Resumen Ejecutivo y Funcional` y columna `En Sencillo`; al pedir `Gate 1 Approved`, mostrar `🎯 Objetivo en una frase`, `📋 Qué se va a hacer, punto por punto`, `🛡️ Qué NO se toca` y enlace a `01-spec.md`.
+> **Decision Digest (Gates 1–3):** Usar `./sdd gate-digest` para auditar `§0`/`En Sencillo`, contratos, *write-set* y riesgos antes o después de firmar; `./sdd approve-gate` muestra el digest y bloquea *fail-closed* ante cualquier `BLOCKER`.
 
 ## 2. Inmutabilidad (`RN-SDD-IMMUTABLE-DONE`) y `RN-SDD-1-TO-1-CR`
 - Carpetas `specs/features/FEAT-XXX-*/` en estado `Done` son **SOLO LECTURA**.
