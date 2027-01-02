@@ -22,18 +22,22 @@ from sdd_stack_gate_guard import is_link_or_junction  # noqa: E402
 
 def _load_gate_digest():
     """Lazy-load sdd_gate_digest to avoid circular imports with sdd_healthcheck."""
-    try:
-        from scripts import sdd_gate_digest
-    except ImportError:
-        import sdd_gate_digest
+    try: from scripts import sdd_gate_digest
+    except ImportError: import sdd_gate_digest
     return sdd_gate_digest
+
+
+def _load_micro_change():
+    try: from scripts import sdd_micro_change
+    except ImportError: import sdd_micro_change
+    return sdd_micro_change
 
 _ALLOWED_SPEC_BUCKETS = ("specs/features", "specs/changes", "specs/bugs", ".sdd/framework/work-items")
 _PROMOTABLE_STATUSES = (None, "", "IDLE", "PENDING_APPROVAL")
 _SEAL_LINE_RE = re.compile(r"^\s*<!--\s*sdd:gate-seal\b.*?-->\s*$", re.IGNORECASE)
 _SEAL_ANY_TAG_RE = re.compile(r"<!--\s*sdd:gate-seal\b.*?-->", re.IGNORECASE | re.DOTALL)
 _SEAL_VALID_TAG_RE = re.compile(
-    r"^\s*<!--\s*sdd:gate-seal(?:\s+gate=(\d+))?\s+sha256[=:](?:sha256:)?([0-9a-fA-F]{64})\s*-->\s*$",
+    r"^\s*<!--\s*sdd:gate-seal(?:\s+gate=(\d+|micro))?\s+sha256[=:](?:sha256:)?([0-9a-fA-F]{64})\s*-->\s*$",
     re.IGNORECASE,
 )
 _SHA256_PREFIX_RE = re.compile(r"^sha256:[0-9a-f]{64}$", re.IGNORECASE)
@@ -67,54 +71,46 @@ def _strip_fences_and_inline_code(text: str) -> str:
     return "\n".join(out_lines)
 
 
-def extract_inline_gate_seal(text: str, gate_num: int | None = None) -> str | None:
+def extract_inline_gate_seal(text: str, gate_num: int | str | None = None) -> str | None:
     """Extract `sha256:<64hex>` from inline `<!-- sdd:gate-seal ... -->`, or `'INVALID'` if malformed."""
     norm = _strip_fences_and_inline_code(text)
-    raw_tags = _SEAL_ANY_TAG_RE.findall(norm)
-    seal_lines = [line for line in norm.split("\n") if re.search(r"<!--\s*sdd:gate-seal\b", line, re.IGNORECASE)]
-    if not raw_tags and not seal_lines:
-        return None
-    if len(raw_tags) != len(seal_lines):
-        return "INVALID"
-
-    found: str | None = None
+    raw_tags, seal_lines = _SEAL_ANY_TAG_RE.findall(norm), [ln for ln in norm.split("\n") if re.search(r"<!--\s*sdd:gate-seal\b", ln, re.I)]
+    if not raw_tags and not seal_lines: return None
+    if len(raw_tags) != len(seal_lines): return "INVALID"
+    found, want = None, (str(gate_num).lower() if gate_num is not None else None)
     for line in seal_lines:
-        match = _SEAL_VALID_TAG_RE.match(line)
-        if not match:
-            return "INVALID"
+        if not (match := _SEAL_VALID_TAG_RE.match(line)): return "INVALID"
         tag_gate, hex_digest = match.group(1), match.group(2).lower()
-        if gate_num is not None and tag_gate is not None and int(tag_gate) != gate_num:
+        if (want == "micro" and (tag_gate is None or tag_gate.lower() != "micro")) or (want is not None and tag_gate is not None and tag_gate.lower() != want):
             return "INVALID"
         candidate = f"sha256:{hex_digest}"
-        if found is not None and found != candidate:
-            return "INVALID"
+        if found is not None and found != candidate: return "INVALID"
         found = candidate
     return found
 
 
-def _find_spec_doc(
-    spec_dir: pathlib.Path, preferred_names: tuple[str, ...], glob_pattern: str | None = None
-) -> pathlib.Path | None:
+def _find_spec_doc(spec_dir: pathlib.Path, preferred_names: tuple[str, ...], glob_pattern: str | None = None) -> pathlib.Path | None:
     for name in preferred_names:
-        if (spec_dir / name).exists():
-            return spec_dir / name
-    if glob_pattern:
-        matches = sorted(p for p in spec_dir.glob(glob_pattern) if p.exists())
-        return matches[0] if matches else None
-    return None
+        if (spec_dir / name).exists(): return spec_dir / name
+    return next(iter(sorted(p for p in spec_dir.glob(glob_pattern) if p.exists())), None) if glob_pattern else None
 
 
 def find_work_item_gate_files(spec_dir: pathlib.Path) -> dict[int, pathlib.Path | None]:
     """Return mapping of Gate 1, 2, 3 numbers to their resolved markdown artifact paths."""
-    return {
-        1: _find_spec_doc(spec_dir, ("01-spec.md", "01-bug-report.md"), "01-*.md"),
-        2: _find_spec_doc(spec_dir, ("02-tech-spec.md", "02-fix-spec.md"), "02-*.md"),
-        3: _find_spec_doc(spec_dir, ("03-tasks.md",)),
-    }
+    return {1: _find_spec_doc(spec_dir, ("01-spec.md", "01-bug-report.md"), "01-*.md"), 2: _find_spec_doc(spec_dir, ("02-tech-spec.md", "02-fix-spec.md"), "02-*.md"), 3: _find_spec_doc(spec_dir, ("03-tasks.md",))}
 
 
 def _resolve_spec_dir(repo_root: pathlib.Path, state: dict) -> tuple[pathlib.Path | None, str]:
+    raw_id = str(state.get("active_work_item_id") or "").strip()
     spec_dir_raw = state.get("spec_dir")
+    mc = _load_micro_change()
+    if mc.is_micro_work_item_id(raw_id) or (
+        isinstance(spec_dir_raw, str) and spec_dir_raw.strip().replace("\\", "/").lstrip("/").lower().startswith("specs/micro/")
+    ):
+        try:
+            return mc.resolve_micro_spec_file(repo_root, raw_id, spec_dir_raw.strip() if isinstance(spec_dir_raw, str) and spec_dir_raw.strip() else None)
+        except ValueError as exc:
+            return None, f"SDD Gate Cryptographic Seal Violation: {exc}"
     if isinstance(spec_dir_raw, str) and spec_dir_raw.strip():
         try:
             rel_spec = resolve_repo_relative_path(spec_dir_raw.strip(), repo_root)
@@ -185,41 +181,54 @@ def _resolve_target_gates(
 
 
 def verify_work_item_gate_seals(
-    repo_root: pathlib.Path,
-    state: dict | None = None,
-    spec_dir: pathlib.Path | None = None,
-    *,
-    require_seals: bool = False,
+    repo_root: pathlib.Path, state: dict | None = None, spec_dir: pathlib.Path | None = None, *, require_seals: bool = False,
 ) -> tuple[bool, str]:
-    """Verify Gate 1..3 SHA-256 seals against state and/or inline markers in fail-closed mode."""
-    try:
-        repo_root = _load_gate_digest().resolve_safe_repo_root(repo_root, _REPO_ROOT)
-    except ValueError as exc:
-        return False, f"SDD Gate Cryptographic Seal Violation: {exc}"
+    """Verify Gate 1..3 (or Micro-Gate) SHA-256 seals against state and/or inline markers in fail-closed mode."""
+    try: repo_root = _load_gate_digest().resolve_safe_repo_root(repo_root, _REPO_ROOT)
+    except ValueError as exc: return False, f"SDD Gate Cryptographic Seal Violation: {exc}"
     if state is None:
-        agents_dir = repo_root / ".agents"
-        state_file = agents_dir / "active_work_item.json"
+        agents_dir, state_file = repo_root / ".agents", repo_root / ".agents" / "active_work_item.json"
         if is_link_or_junction(agents_dir) or is_link_or_junction(state_file) or not state_file.is_file():
             return False, "SDD Gate Cryptographic Seal Violation: Missing or invalid .agents/active_work_item.json."
-        try:
-            loaded = json.loads(state_file.read_text(encoding="utf-8"))
+        try: loaded = json.loads(state_file.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
             return False, f"SDD Gate Cryptographic Seal Violation: Cannot parse .agents/active_work_item.json ({exc})."
-        if not isinstance(loaded, dict):
-            return False, "SDD Gate Cryptographic Seal Violation: .agents/active_work_item.json must be a JSON object."
+        if not isinstance(loaded, dict): return False, "SDD Gate Cryptographic Seal Violation: .agents/active_work_item.json must be a JSON object."
         state = loaded
 
     if spec_dir is None:
         spec_dir, err_msg = _resolve_spec_dir(repo_root, state)
-        if spec_dir is None:
-            return False, err_msg
-    elif is_link_or_junction(spec_dir) or not spec_dir.is_dir():
+        if spec_dir is None: return False, err_msg
+    elif is_link_or_junction(spec_dir) or not (spec_dir.is_dir() or spec_dir.is_file()):
         return False, f"SDD Gate Cryptographic Seal Violation: Invalid spec_dir '{spec_dir}'."
+    if spec_dir.is_file():
+        try: rel_micro = resolve_repo_relative_path(str(spec_dir), repo_root)
+        except ValueError as exc: return False, f"SDD Gate Cryptographic Seal Violation: {exc}"
+        if not re.match(r"^specs/micro/(MICRO-\d{3,4})(?:-[A-Za-z0-9._-]+)?\.md$", rel_micro, re.I):
+            return False, f"SDD Gate Cryptographic Seal Violation: Invalid micro spec '{rel_micro}'."
 
     gate_seals_raw = state.get("gate_seals")
     if gate_seals_raw is not None and not isinstance(gate_seals_raw, dict):
         return False, "SDD Gate Cryptographic Seal Violation: 'gate_seals' in active_work_item.json must be a JSON object."
     gate_seals: dict = gate_seals_raw if isinstance(gate_seals_raw, dict) else {}
+    if spec_dir.is_file():
+        try: raw_text = spec_dir.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc: return False, f"SDD Gate Cryptographic Seal Violation: Cannot read '{spec_dir.name}' ({exc})."
+        if not _load_micro_change().is_micro_gate_signed_off(_load_gate_digest().sanitize_markdown_normative(raw_text)):
+            return False, f"SDD Gate Cryptographic Seal Violation: '{spec_dir.name}' lacks a valid '[x] Micro-Gate Approved' sign-off marker."
+        if (inline_seal := extract_inline_gate_seal(raw_text, "micro")) == "INVALID":
+            return False, f"SDD Gate Cryptographic Seal Violation: Malformed inline sdd:gate-seal in '{spec_dir.name}'."
+        state_seal = _normalize_seal_value(gate_seals["micro"]) if "micro" in gate_seals and gate_seals["micro"] is not None else None
+        if state_seal == "INVALID":
+            return False, f"SDD Gate Cryptographic Seal Violation: Invalid SHA-256 seal format for Micro-Gate ('{spec_dir.name}')."
+        if state_seal and inline_seal and state_seal.lower() != inline_seal.lower():
+            return False, f"SDD Gate Cryptographic Seal Violation: Micro-Gate state seal and inline seal mismatch for '{spec_dir.name}'."
+        if (expected := state_seal or inline_seal) is None:
+            return False, f"SDD Gate Cryptographic Seal Violation: Missing SHA-256 seal for Micro-Gate ('{spec_dir.name}'). Run 'sdd approve-gate' to seal."
+        if (actual := compute_gate_doc_sha256(raw_text)).lower() != expected.lower():
+            return False, f"SDD Gate Cryptographic Seal Violation: Micro-Gate artifact '{spec_dir.name}' was modified after approval (expected {expected.lower()}, got {actual.lower()}). Re-approve with 'sdd approve-gate'."
+        return True, "OK"
+
     has_state_seals = bool(gate_seals) or any(state.get(f"gate_{g}_sha256") is not None for g in (1, 2, 3))
     must_enforce = bool(require_seals or state.get("enforce_gate_seals") is True or has_state_seals)
 
@@ -273,6 +282,16 @@ def _validate_approved_gate_doc(doc_path: pathlib.Path, gate_num: int) -> str:
     if len(cleaned.strip()) < 20 or len(meaningful) < 8:
         raise ValueError(f"'{doc_path.name}' lacks substantive specification content.")
     return raw_text
+
+
+def _apply_micro_seal_state_updates(payload: dict, new_seals: dict[str, str]) -> bool:
+    payload["gate_seals"], payload["enforce_gate_seals"] = dict(new_seals), True
+    payload["micro_gate_approved"], payload["approved_by_human"] = True, True
+    if payload.get("status") in _PROMOTABLE_STATUSES:
+        payload["status"] = "IN_PROGRESS"
+    if isinstance(git_map := payload.get("git"), dict) and git_map.get("status") in _PROMOTABLE_STATUSES:
+        git_map["status"] = "IN_PROGRESS"
+    return True
 
 
 def _apply_seal_state_updates(payload: dict, new_seals: dict[str, str], target_gates: Sequence[int], *, force_triad: bool | None = None) -> bool:
@@ -340,38 +359,52 @@ def seal_work_item_gates(
         spec_dir, rel_spec = _resolve_spec_dir(repo_root, state)
         if spec_dir is None:
             raise ValueError(rel_spec)
-        gate_files, existing_raw = find_work_item_gate_files(spec_dir), state.get("gate_seals")
-        if existing_raw is not None and not isinstance(existing_raw, dict):
-            raise ValueError("'gate_seals' in active_work_item.json must be a JSON object.")
-        existing_seals = existing_raw if isinstance(existing_raw, dict) else {}
-        new_seals: dict[str, str] = {str(k): str(v) for k, v in existing_seals.items() if v is not None}
-        req_gates = tuple(gates)
-        target_gates = _resolve_target_gates(spec_dir, state, existing_seals, gate_files) if req_gates == (1, 2, 3) else req_gates
-        if req_gates == (1, 2, 3) and target_gates == (1, 2) and (errs := validate_brownfield_baseline_docs(spec_dir, spec_dir.name)):
-            raise ValueError(errs[0])
-
-        inline_updates: list[tuple[pathlib.Path, str]] = []
-        for g in target_gates:
-            if (doc_path := gate_files.get(g)) is None:
-                raise ValueError(f"Missing Gate {g} artifact in '{spec_dir}'.")
-            raw_text = _validate_approved_gate_doc(doc_path, g)
+        is_micro = spec_dir.is_file()
+        if is_micro:
+            mc = _load_micro_change()
+            m_id = re.match(r"^(MICRO-\d{3,4})", spec_dir.stem, re.I)
+            if not m_id or mc.is_micro_done_in_backlog(repo_root, m_id.group(1).upper(), fail_if_missing=True):
+                raise ValueError(f"SDD Immutability Lock: '{spec_dir.stem}' is already marked 'Done' in specs/BACKLOG.md.")
+            raw_text = spec_dir.read_text(encoding="utf-8")
+            if not mc.is_micro_gate_signed_off(gd.sanitize_markdown_normative(raw_text)):
+                raise ValueError(f"'{spec_dir.name}' lacks a valid '[x] Micro-Gate Approved' sign-off marker.")
+            digest_report = gd.build_gate_digest(repo_root, active_id or spec_dir.stem, gates=(1, 2, 3), strict_dual_layer=strict_dual_layer, _spec_dir=(spec_dir, rel_spec), _state=state)
+            gd.assert_no_digest_blockers(digest_report, gates=(1, 2, 3), ignore_codes=("TAMPERED_GATE_SEAL",))
             digest = compute_gate_doc_sha256(raw_text)
-            new_seals[str(g)] = digest
-            prev_inline = extract_inline_gate_seal(raw_text, g)
-            if embed_inline or (prev_inline not in (None, "INVALID") and prev_inline.lower() != digest.lower()):
-                cleaned = raw_text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
-                kept = [line for line in cleaned.split("\n") if not _SEAL_LINE_RE.match(line)]
-                inline_updates.append((doc_path, "\n".join(kept).rstrip() + f"\n\n<!-- sdd:gate-seal gate={g} sha256={digest.split(':', 1)[1]} -->\n"))
-        digest_report = gd.build_gate_digest(
-            repo_root, active_id or None, gates=target_gates, strict_dual_layer=strict_dual_layer,
-            _spec_dir=(spec_dir, rel_spec), _state=state,
-        )
-        gd.assert_no_digest_blockers(digest_report, gates=target_gates, ignore_codes=("TAMPERED_GATE_SEAL",))
-        for doc_path, updated_doc in inline_updates:
-            doc_path.write_text(updated_doc, encoding="utf-8")
-
-        triad_complete = _apply_seal_state_updates(state, new_seals, target_gates)
-        atomic_write_text(state_file, json.dumps(state, indent=2, ensure_ascii=False) + "\n")
+            new_seals, target_gates = {"micro": digest}, (1, 2, 3)
+            prev_in = extract_inline_gate_seal(raw_text, "micro")
+            if embed_inline or (prev_in not in (None, "INVALID") and prev_in.lower() != digest.lower()):
+                kept = [ln for ln in raw_text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").split("\n") if not _SEAL_LINE_RE.match(ln)]
+                spec_dir.write_text("\n".join(kept).rstrip() + f"\n\n<!-- sdd:gate-seal gate=micro sha256={digest.split(':', 1)[1]} -->\n", encoding="utf-8")
+            triad_complete = _apply_micro_seal_state_updates(state, new_seals)
+            atomic_write_text(state_file, json.dumps(state, indent=2, ensure_ascii=False) + "\n")
+        else:
+            gate_files, existing_raw = find_work_item_gate_files(spec_dir), state.get("gate_seals")
+            if existing_raw is not None and not isinstance(existing_raw, dict):
+                raise ValueError("'gate_seals' in active_work_item.json must be a JSON object.")
+            existing_seals = existing_raw if isinstance(existing_raw, dict) else {}
+            new_seals = {str(k): str(v) for k, v in existing_seals.items() if v is not None}
+            req_gates = tuple(gates)
+            target_gates = _resolve_target_gates(spec_dir, state, existing_seals, gate_files) if req_gates == (1, 2, 3) else req_gates
+            if req_gates == (1, 2, 3) and target_gates == (1, 2) and (errs := validate_brownfield_baseline_docs(spec_dir, spec_dir.name)):
+                raise ValueError(errs[0])
+            inline_updates: list[tuple[pathlib.Path, str]] = []
+            for g in target_gates:
+                if (doc_path := gate_files.get(g)) is None:
+                    raise ValueError(f"Missing Gate {g} artifact in '{spec_dir}'.")
+                raw_text = _validate_approved_gate_doc(doc_path, g)
+                digest = compute_gate_doc_sha256(raw_text)
+                new_seals[str(g)] = digest
+                prev_inline = extract_inline_gate_seal(raw_text, g)
+                if embed_inline or (prev_inline not in (None, "INVALID") and prev_inline.lower() != digest.lower()):
+                    kept = [line for line in raw_text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").split("\n") if not _SEAL_LINE_RE.match(line)]
+                    inline_updates.append((doc_path, "\n".join(kept).rstrip() + f"\n\n<!-- sdd:gate-seal gate={g} sha256={digest.split(':', 1)[1]} -->\n"))
+            digest_report = gd.build_gate_digest(repo_root, active_id or None, gates=target_gates, strict_dual_layer=strict_dual_layer, _spec_dir=(spec_dir, rel_spec), _state=state)
+            gd.assert_no_digest_blockers(digest_report, gates=target_gates, ignore_codes=("TAMPERED_GATE_SEAL",))
+            for doc_path, updated_doc in inline_updates:
+                doc_path.write_text(updated_doc, encoding="utf-8")
+            triad_complete = _apply_seal_state_updates(state, new_seals, target_gates)
+            atomic_write_text(state_file, json.dumps(state, indent=2, ensure_ascii=False) + "\n")
 
     is_wt, common_root = False, repo_root
     try:
@@ -391,7 +424,10 @@ def seal_work_item_gates(
                 if wt_reg.is_file():
                     if not isinstance(wt_state := json.loads(wt_reg.read_text(encoding="utf-8")), dict):
                         raise ValueError(f"Worktree state '{wt_reg.name}' root must be a JSON object.")
-                    _apply_seal_state_updates(wt_state, new_seals, (1, 2, 3) if triad_complete else target_gates, force_triad=triad_complete)
+                    if is_micro:
+                        _apply_micro_seal_state_updates(wt_state, new_seals)
+                    else:
+                        _apply_seal_state_updates(wt_state, new_seals, (1, 2, 3) if triad_complete else target_gates, force_triad=triad_complete)
                     atomic_write_text(wt_reg, json.dumps(wt_state, indent=2, ensure_ascii=False) + "\n")
 
     if triad_complete:

@@ -26,13 +26,10 @@ try:
     from scripts.sdd_ownership import OwnershipError, parse_ownership_map
     from scripts.sdd_pack_registry import StackConfigError, parse_stack_config
     from scripts.sdd_portfolio import run_portfolio_ci_check
-except ImportError:
-    from sdd_drift import run_drift_check
-    from sdd_generator_tx import VerificationCommands, parse_verification_commands
-    from sdd_git_state import is_link_or_junction
-    from sdd_ownership import OwnershipError, parse_ownership_map
-    from sdd_pack_registry import StackConfigError, parse_stack_config
-    from sdd_portfolio import run_portfolio_ci_check
+except ImportError:  # pragma: no cover
+    from sdd_drift import run_drift_check; from sdd_generator_tx import VerificationCommands, parse_verification_commands
+    from sdd_git_state import is_link_or_junction; from sdd_ownership import OwnershipError, parse_ownership_map
+    from sdd_pack_registry import StackConfigError, parse_stack_config; from sdd_portfolio import run_portfolio_ci_check
 
 VALID_CHECK_STATUSES: frozenset[str] = frozenset({"PASS", "FAIL", "SKIPPED_OPT_IN", "SKIPPED_NO_APPLICABLE"})
 VALID_CI_MODES: frozenset[str] = frozenset({"auto", "framework", "project"})
@@ -48,10 +45,8 @@ _ODD_REQUIRED_FILES: tuple[str, ...] = ("docs/knowledge/ADRS.md", "docs/knowledg
 @dataclass(frozen=True)
 class CheckResult:
     """Single deterministic verification check outcome."""
-
     name: str; status: str; detail: str; duration_ms: int
     data: dict[str, Any] = field(default_factory=dict)
-
     def __post_init__(self) -> None:
         if self.status not in VALID_CHECK_STATUSES:
             raise ValueError(f"Invalid check status {self.status!r} for '{self.name}'.")
@@ -60,14 +55,16 @@ class CheckResult:
 @dataclass(frozen=True)
 class CiVerifyReport:
     """Aggregated CI verification report across governance and mode checks."""
-
     mode: str; overall_status: str; checks: tuple[CheckResult, ...]; repo_root: str
-
     def __post_init__(self) -> None:
-        if self.mode not in {"framework", "project"}:
-            raise ValueError(f"Invalid resolved CI mode {self.mode!r}.")
-        if self.overall_status not in {"PASS", "FAIL"}:
-            raise ValueError(f"Invalid overall_status {self.overall_status!r}.")
+        if self.mode not in {"framework", "project"} or self.overall_status not in {"PASS", "FAIL"}:
+            raise ValueError(f"Invalid mode={self.mode!r} or overall_status={self.overall_status!r}.")
+
+
+def _load_micro_change():
+    try: from scripts import sdd_micro_change
+    except ImportError: import sdd_micro_change
+    return sdd_micro_change
 
 
 def _res(name: str, status: str, detail: str, t0: float, data: dict[str, Any] | None = None) -> CheckResult:
@@ -92,19 +89,12 @@ def _run_script_check(name: str, script: Path, args: Sequence[str], cwd: Path, o
 
 
 def _load_json_object(path: Path, label: str, *, forbid_bom: bool = False) -> tuple[dict[str, Any] | None, str | None]:
-    try:
-        raw = path.read_bytes()
-    except OSError as exc:
-        return None, f"Cannot read {label}: {exc}"
-    if forbid_bom and raw.startswith(b"\xef\xbb\xbf"):
-        return None, f"{label} must not contain a UTF-8 BOM (\\xef\\xbb\\xbf)."
-    try:
-        data = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        return None, f"Invalid UTF-8 JSON in {label}: {exc}"
-    if not isinstance(data, dict):
-        return None, f"{label} must be a JSON object."
-    return data, None
+    try: raw = path.read_bytes()
+    except OSError as exc: return None, f"Cannot read {label}: {exc}"
+    if forbid_bom and raw.startswith(b"\xef\xbb\xbf"): return None, f"{label} must not contain a UTF-8 BOM (\\xef\\xbb\\xbf)."
+    try: data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc: return None, f"Invalid UTF-8 JSON in {label}: {exc}"
+    return (data, None) if isinstance(data, dict) else (None, f"{label} must be a JSON object.")
 
 
 def detect_ci_mode(repo_root: Path, requested: str = "auto") -> str:
@@ -176,7 +166,8 @@ def check_healthcheck(repo_root: Path) -> CheckResult:
     backlog_text = backlog_path.read_text(encoding="utf-8", errors="ignore") if backlog_path.is_file() else ""
     done = parse_done_features_from_text(backlog_text)
     errors = [*check_spec_triads(specs_root, backlog_path), *check_done_features_git_clean(repo_root, done, backlog_text),
-              *check_cr_backlog_registration(repo_root, backlog_text), *check_subprocess_shell_safety(repo_root), *check_inbox_and_stack_safety(repo_root)]
+              *check_cr_backlog_registration(repo_root, backlog_text), *_load_micro_change().check_micro_health(repo_root, specs_root, backlog_path, backlog_text),
+              *check_subprocess_shell_safety(repo_root), *check_inbox_and_stack_safety(repo_root)]
     return _res("healthcheck", "FAIL", "; ".join(errors), t0, {"errors": errors}) if errors else _res("healthcheck", "PASS", "SDD healthcheck passed.", t0)
 
 
@@ -294,12 +285,20 @@ def check_spec_drift(repo_root: Path, mode: str = "project") -> CheckResult:
         stack_path = repo_root / "specs" / "STACK.md"
         if is_link_or_junction(repo_root / "specs") or is_link_or_junction(stack_path): raise OwnershipError("Refusing symlink or junction on specs/STACK.md.")
         cfg = parse_ownership_map(stack_path) if stack_path.exists() else None
-        if not (cfg and any(z.governance == "governed" for z in cfg.zones)) and not any((repo_root / "specs" / "features").glob("FEAT-*")):
+        if not (cfg and any(z.governance == "governed" for z in cfg.zones)) and not any((repo_root / "specs" / "features").glob("FEAT-*")) and not any((repo_root / "specs" / "micro").glob("MICRO-*.md")):
             return _res("spec_drift", "SKIPPED_NO_APPLICABLE", "No FEAT-* specs or governed ownership zones found.", t0)
         r = run_drift_check(repo_root)
     except (OwnershipError, ValueError, OSError) as exc: return _res("spec_drift", "FAIL", f"Spec drift check failed closed: {exc}", t0)
     data = {"findings": [asdict(f) for f in r.findings], "warnings": list(r.warnings), "governed_files": r.governed_files, "legacy_readonly_files": r.legacy_readonly_files, "covered_files": r.covered_files, "citations_checked": r.citations_checked}
     return _res("spec_drift", r.status, f"Spec drift verified ({r.citations_checked} citation(s), {r.governed_files} governed file(s))." if r.status == "PASS" else f"Spec drift detected {len(r.findings)} finding(s).", t0, data)
+
+
+def check_micro_changes(repo_root: Path) -> CheckResult:
+    """Validate MICRO-XXX specs, seals, 0DD matrix rows, and <=3 files / <=80L diff budget."""
+    t0 = time.monotonic()
+    try: status, detail, data = _load_micro_change().run_micro_ci_check(repo_root)
+    except (ValueError, OSError) as exc: return _res("micro_changes", "FAIL", f"Micro-change check failed closed: {exc}", t0)
+    return _res("micro_changes", status, detail, t0, data)
 
 
 def check_portfolio(repo_root: Path) -> CheckResult:
@@ -423,7 +422,8 @@ def run_ci_verify(
     checks: list[CheckResult] = [
         check_hooks_json(root), check_healthcheck(root), check_odd_compliance(root), check_architecture_boundaries(root),
         check_catalog_and_squad_lock(root, mode=resolved_mode), check_dags(root, mode=resolved_mode), check_gate_seals(root),
-        check_git_and_instincts(root), check_design_tokens(root), check_spec_drift(root, mode=resolved_mode), check_portfolio(root),
+        check_git_and_instincts(root), check_design_tokens(root), check_spec_drift(root, mode=resolved_mode),
+        check_portfolio(root), check_micro_changes(root),
     ]
     if resolved_mode == "framework":
         checks.append(check_framework_unittest(root, min_tests=min_tests, tests_dir=tests_dir, skip_tests=skip_tests))

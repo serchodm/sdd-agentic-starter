@@ -21,15 +21,11 @@ _OPEN_FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
 _OWNERSHIP_INFO_RE = re.compile(r"^yaml[ \t]+sdd:ownership-map$", re.IGNORECASE)
 _OWNER_SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 _TOP_KEYS: frozenset[str] = frozenset({"zones", "unowned_policy", "preset"})
-_ZONE_KEYS: frozenset[str] = frozenset(
-    {"id", "zone_id", "name", "owner", "builder", "paths", "zone_paths", "archetype", "dod", "forbid_imports", "governance"}
-)
+_ZONE_KEYS: frozenset[str] = frozenset({"id", "zone_id", "name", "owner", "builder", "paths", "zone_paths", "archetype", "dod", "forbid_imports", "governance", "critical"})
 VALID_ZONE_GOVERNANCE: frozenset[str] = frozenset({"governed", "legacy-readonly"})
 _POLICY_ALIASES: dict[str, Literal["error", "warn"]] = {"error": "error", "fail-closed": "error", "warn": "warn"}
 _IGNORED_FILES: frozenset[str] = frozenset({".gitkeep", ".keep", ".DS_Store", "Thumbs.db"})
-_IGNORED_DIRS: frozenset[str] = frozenset(
-    {"__pycache__", ".mypy_cache", ".pytest_cache", ".ruff_cache", "node_modules", ".venv", "venv", ".git"}
-)
+_IGNORED_DIRS: frozenset[str] = frozenset({"__pycache__", ".mypy_cache", ".pytest_cache", ".ruff_cache", "node_modules", ".venv", "venv", ".git"})
 _IGNORED_SUFFIXES: frozenset[str] = frozenset({".pyc", ".pyo"})
 _DOD_PRIORITY: tuple[str, ...] = ("unit", "suite", "lint_typecheck", "integration", "build", "env")
 _SAMPLE_ASCII: tuple[str, ...] = tuple(chr(c) for c in range(32, 127) if chr(c) != "/")
@@ -49,12 +45,15 @@ class OwnershipZone:
     dod: str | None = None
     forbid_imports: tuple[str, ...] = ()
     governance: Literal["governed", "legacy-readonly"] = "governed"
+    critical: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "paths", tuple(self.paths))
         object.__setattr__(self, "forbid_imports", tuple(self.forbid_imports))
         if self.governance not in VALID_ZONE_GOVERNANCE:
             raise OwnershipError(f"Invalid zone governance {self.governance!r}; expected 'governed' or 'legacy-readonly'.")
+        if type(self.critical) is not bool:
+            raise OwnershipError(f"Invalid zone critical {self.critical!r}; expected strict boolean (true/false).")
 
     @property
     def id(self) -> str: return self.zone_id
@@ -333,10 +332,12 @@ def _parse_zone_entry(zone_id: str, raw: object, label: str) -> OwnershipZone:
     if raw_gov is not None and norm_gov not in VALID_ZONE_GOVERNANCE:
         raise OwnershipError(f"Invalid 'governance' {raw_gov!r} in {label}; expected 'governed' or 'legacy-readonly'.")
     governance: Literal["governed", "legacy-readonly"] = "legacy-readonly" if norm_gov == "legacy-readonly" else "governed"
+    raw_crit = raw.get("critical", False)
+    if type(raw_crit) is not bool:
+        raise OwnershipError(f"Field 'critical' in {label} must be a strict boolean (true/false), got {raw_crit!r}.")
     return OwnershipZone(
-        zone_id=zone_id, owner=owner, paths=paths, archetype=archetype, governance=governance,
-        dod=_parse_dod(raw.get("dod"), f"{label}.dod"),
-        forbid_imports=_parse_forbid_imports(raw.get("forbid_imports"), f"{label}.forbid_imports"),
+        zone_id=zone_id, owner=owner, paths=paths, archetype=archetype, governance=governance, critical=raw_crit,
+        dod=_parse_dod(raw.get("dod"), f"{label}.dod"), forbid_imports=_parse_forbid_imports(raw.get("forbid_imports"), f"{label}.forbid_imports"),
     )
 
 def parse_ownership_map(stack_path: Path) -> OwnershipMapConfig | None:
@@ -491,8 +492,4 @@ def compile_ownership_builders(config: OwnershipMapConfig, verification_commands
         })
     return builders
 
-__all__ = [
-    "DEFAULT_CANDIDATE_ROOTS", "OwnershipError", "OwnershipMapConfig", "OwnershipZone", "VALID_ZONE_GOVERNANCE",
-    "compile_ownership_builders", "derive_candidate_roots", "detect_zone_overlaps", "glob_matches_path",
-    "parse_ownership_map", "resolve_path_zone", "validate_repo_coverage", "zone_matches_path",
-]
+__all__ = ["DEFAULT_CANDIDATE_ROOTS", "OwnershipError", "OwnershipMapConfig", "OwnershipZone", "VALID_ZONE_GOVERNANCE", "compile_ownership_builders", "derive_candidate_roots", "detect_zone_overlaps", "glob_matches_path", "parse_ownership_map", "resolve_path_zone", "validate_repo_coverage", "zone_matches_path"]

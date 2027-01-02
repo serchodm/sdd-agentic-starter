@@ -40,6 +40,13 @@ _INACTIVE_BUG_STATES: frozenset[str] = _CLOSED_STATES | frozenset({"candidate", 
 _TS_JS_EXTS: frozenset[str] = frozenset({".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"})
 _SRC_TAG_RE = re.compile(r"\b(SRC-\d{3,4})\b", re.IGNORECASE)
 _FEAT_ID_RE = re.compile(r"\b(FEAT-\d{3,4})\b", re.IGNORECASE)
+_TRACE_ID_RE = re.compile(r"\b((?:FEAT|MICRO)-\d{3,4})\b", re.IGNORECASE)
+
+
+def _load_micro_change():
+    try: from scripts import sdd_micro_change
+    except ImportError: import sdd_micro_change
+    return sdd_micro_change
 _DIR_ID_RE = re.compile(r"^((?:FEAT|CR|BUG|HOTFIX)-\d{3,4})(?:-|$)", re.IGNORECASE)
 _HEADER_STATUS_RE = re.compile(r"^\s*(?:[-*]\s*)?(?:\*\*)?(?:Estado|Status)(?:\*\*)?\s*:\s*`?([^`\n]+?)`?\s*$", re.IGNORECASE | re.MULTILINE)
 _PATH_SYM_RE = re.compile(r"(?<![A-Za-z0-9_./\\-])([A-Za-z0-9_./\\-]+?\.[A-Za-z0-9]+)::([A-Za-z_][A-Za-z0-9_.:]*)(?:\(\))?")
@@ -196,8 +203,8 @@ def _collect_traceability_coverage(root: Path) -> dict[str, set[str]]:
     section_feat: str | None = None
     for line in re.sub(r"<!--.*?-->", "", _strip_fenced_blocks(_safe_read_text(matrix, root, "docs/traceability/TRACEABILITY-MATRIX.md")), flags=re.DOTALL).splitlines():
         if line.lstrip().startswith("#"):
-            section_feat = m.group(1).upper() if (m := _FEAT_ID_RE.search(line)) else None
-        elif _split_markdown_row(line) and (feats := {m.group(1).upper() for m in _FEAT_ID_RE.finditer(line)} or ({section_feat} if section_feat else set())):
+            section_feat = m.group(1).upper() if (m := _TRACE_ID_RE.search(line)) else None
+        elif _split_markdown_row(line) and (feats := {m.group(1).upper() for m in _TRACE_ID_RE.finditer(line)} or ({section_feat} if section_feat else set())):
             for pm in _BARE_PATH_RE.finditer(line):
                 if rel := _supported_rel(pm.group(1)):
                     cov.setdefault(rel, set()).update(feats)
@@ -332,7 +339,7 @@ def _pick_effective_cr_sha(root: Path, cr_dir: Path | None, cit_shas: list[str])
 
 def _check_git_drift(
     root: Path, state: _WorkState, coverage: dict[str, set[str]], active_cits: list[SrcCitation],
-    base_ref: str | None, findings: list[DriftFinding], warnings: list[str],
+    base_ref: str | None, findings: list[DriftFinding], warnings: list[str], micro_drift=None,
 ) -> None:
     inside = _run_git(root, ["rev-parse", "--is-inside-work-tree"])
     if inside.returncode != 0 or inside.stdout.strip().lower() != "true":
@@ -364,13 +371,20 @@ def _check_git_drift(
         if state.statuses.get(cit.feature_id, "") in DONE_STATES:
             done_cits.setdefault(cit.rel_path, []).append(cit)
 
+    open_micro_files = micro_drift.open_micro_files if micro_drift is not None else frozenset()
+    closed_micro_map = micro_drift.closed_micro_shas_by_file if micro_drift is not None else {}
     for rel_path in sorted(coverage):
-        done_feats = {fid for fid in coverage[rel_path] if fid.startswith("FEAT-") and state.statuses.get(fid, "") in DONE_STATES}
+        if rel_path in open_micro_files:
+            continue
+        done_feats = {oid for oid in coverage[rel_path] if oid.startswith(("FEAT-", "MICRO-")) and state.statuses.get(oid, "") in DONE_STATES}
         if not done_feats or state.has_active_bug or any(state.open_crs_by_feat.get(fid) for fid in done_feats):
             continue
         if state.active_cr_id is not None and ((not state.active_cr_links) or bool(state.active_cr_links & done_feats)):
             continue
-        closed_shas = [eff for fid in done_feats for cid in state.closed_crs_by_feat.get(fid, []) for eff, touched in (closed_cr_info.get(cid, (None, set())),) if eff and rel_path in touched]
+        closed_shas = [
+            *[eff for fid in done_feats for cid in state.closed_crs_by_feat.get(fid, []) for eff, touched in (closed_cr_info.get(cid, (None, set())),) if eff and rel_path in touched],
+            *closed_micro_map.get(rel_path, ()),
+        ]
         drifted, reason = (rel_path in uncommitted), "working tree modification"
         if not drifted and head_sha:
             if closed_shas:
@@ -402,7 +416,10 @@ def run_drift_check(repo_root: Path | str, *, base_ref: str | None = None, stric
         raise OwnershipError("Refusing symlink or junction on specs/STACK.md.")
     ownership_cfg = parse_ownership_map(stack_path) if stack_path.exists() else None
     state = _collect_work_state(root, warnings)
+    micro_drift = _load_micro_change().collect_micro_drift_state(root, state.statuses)
     coverage = _collect_traceability_coverage(root)
+    for rel_p, mids in micro_drift.covered_by_micro.items():
+        coverage.setdefault(rel_p, set()).update(mids)
     for owner_id, cits in state.citations_by_owner.items():
         if state.statuses.get(owner_id, "") not in {"cancelled", "canceled", "rejected"}:
             targets = {owner_id} if owner_id.startswith("FEAT-") else (state.cr_links.get(owner_id, set()) or {owner_id})
@@ -434,7 +451,7 @@ def run_drift_check(repo_root: Path | str, *, base_ref: str | None = None, stric
             if not _symbol_exists(cit.symbol, target.suffix.lower(), *sym_cache[cit.rel_path]):
                 findings.append(DriftFinding("MISSING_SYMBOL", sev, cit.feature_id, cit.rel_path, cit.symbol, f"{cit.feature_id} {cit.src_id} cites missing symbol '{cit.symbol}' in '{cit.rel_path}'."))
 
-    _check_git_drift(root, state, coverage, active_cits, base_ref, findings, warnings)
+    _check_git_drift(root, state, coverage, active_cits, base_ref, findings, warnings, micro_drift)
     failed = any(f.severity == "error" for f in findings) or (strict and bool(findings))
     return DriftReport(str(root), "FAIL" if failed else "PASS", tuple(findings), len(governed_list), legacy_count, len(coverage), len(active_cits), tuple(warnings))
 

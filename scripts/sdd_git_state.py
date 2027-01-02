@@ -266,7 +266,7 @@ def resolve_branch_name(spec_id: str, governance: Dict[str, Any], is_hotfix: boo
         return validate_git_ref_name(f"{p['prefix_hotfix']}{clean_id if clean_id.startswith('BUG-') else f'BUG-{clean_id}'}")
     if is_release:
         return validate_git_ref_name(f"{p['prefix_release']}v{clean_id.lstrip('v')}")
-    for sp, gk in (("FEAT-", "prefix_feature"), ("CR-", "prefix_change"), ("BUG-", "prefix_bug")):
+    for sp, gk in (("FEAT-", "prefix_feature"), ("CR-", "prefix_change"), ("MICRO-", "prefix_change"), ("BUG-", "prefix_bug")):
         if clean_id.startswith(sp):
             return validate_git_ref_name(f"{p[gk]}{clean_id}")
     return validate_git_ref_name(f"{p['prefix_feature']}{clean_id}")
@@ -311,13 +311,19 @@ def get_base_branch(branch_name: str, governance: Dict[str, Any], explicit_base:
 def _discover_spec_dir(base_root: pathlib.Path, spec_id: str) -> Optional[str]:
     if not spec_id:
         return None
-    pat = re.compile(rf"^{re.escape(spec_id)}(?:-|$)", re.IGNORECASE)
+    clean_q = spec_id[:-3] if spec_id.lower().endswith(".md") else spec_id
+    pat = re.compile(rf"^{re.escape(clean_q)}(?:-|$)", re.IGNORECASE)
     for bucket in _SPEC_BUCKETS:
         bp = base_root / bucket
         if bp.is_dir() and not is_link_or_junction(bp):
             for entry in sorted(bp.iterdir()):
                 if entry.is_dir() and not is_link_or_junction(entry) and pat.match(entry.name):
                     return f"{bucket}/{entry.name}"
+    mp = base_root / "specs" / "micro"
+    if mp.is_dir() and not is_link_or_junction(mp):
+        for entry in sorted(mp.iterdir()):
+            if entry.is_file() and entry.suffix.lower() == ".md" and not is_link_or_junction(entry) and pat.match(entry.stem):
+                return f"specs/micro/{entry.name}"
     return None
 
 

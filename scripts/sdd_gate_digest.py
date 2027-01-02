@@ -22,7 +22,7 @@ from scripts.sdd_ownership import OwnershipError, OwnershipMapConfig, derive_can
 from scripts.sdd_stack_parser import _strip_html_comments_line  # noqa: E402
 from sdd_healthcheck import _is_separator_row, _split_markdown_row  # noqa: E402
 
-WorkItemKind = Literal["FEAT", "CR", "BUG", "HOTFIX", "FWK"]
+WorkItemKind = Literal["FEAT", "CR", "BUG", "HOTFIX", "FWK", "MICRO"]
 VisualGateStatus = Literal["APPROVED", "NA", "PENDING", "NOT_REQUIRED"]
 WriteSetCategory = Literal["governed", "legacy-readonly", "unowned", "harness", "specs-docs"]
 RiskSeverity = Literal["BLOCKER", "WARNING", "INFO"]
@@ -31,7 +31,12 @@ ReadinessStatus = Literal["BLOCKED", "PENDING_SIGNATURES", "READY_TO_SEAL", "SEA
 DigestFormat = Literal["text", "markdown", "json"]
 
 _OPEN_FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
-_WORK_ITEM_KIND_RE = re.compile(r"^(FEAT|CR|BUG|HOTFIX|FWK)-\d{3,4}(?:-|$)", re.I)
+_WORK_ITEM_KIND_RE = re.compile(r"^(FEAT|CR|BUG|HOTFIX|FWK|MICRO)-\d{3,4}(?:-|$)", re.I)
+
+
+def _load_micro_change():
+    from scripts import sdd_micro_change
+    return sdd_micro_change
 _SEC_ZERO_RE = re.compile(r"^##[ \t]+0\.[ \t]+Resumen[ \t]+Ejecutivo[ \t]+y[ \t]+Funcional\b", re.I | re.M)
 _AMB_ID_RE, _SCR_ID_RE = re.compile(r"^AMB-\d{3,4}$", re.I), re.compile(r"\bSCR-\d{3,4}\b", re.I)
 _CLOSED_AMB_STATUSES = frozenset({"resolved", "resuelta", "resuelto", "closed", "cerrada", "cerrado", "n/a", "na", "none"})
@@ -333,23 +338,26 @@ def _resolve_work_item_context(repo_root: pathlib.Path, work_item_id: str | None
         try: rel_spec = resolve_repo_relative_path(_spec_dir[1], repo_root)
         except ValueError as exc: raise GateDigestError(str(exc)) from exc
         spec_dir = repo_root / rel_spec
-        if is_link_or_junction(spec_dir) or not spec_dir.is_dir(): raise GateDigestError(f"Invalid or symlinked spec_dir: '{rel_spec}'.")
-        return spec_dir, rel_spec, (work_item_id.strip() if work_item_id and work_item_id.strip() else spec_dir.name), (_state if isinstance(_state, dict) else {})
+        is_m = rel_spec.lower().startswith("specs/micro/")
+        if is_link_or_junction(spec_dir) or (not spec_dir.is_file() if is_m else not spec_dir.is_dir()):
+            raise GateDigestError(f"Invalid or symlinked spec_dir: '{rel_spec}'.")
+        lbl = spec_dir.stem if is_m else spec_dir.name
+        return spec_dir, rel_spec, (work_item_id.strip() if work_item_id and work_item_id.strip() else lbl), (_state if isinstance(_state, dict) else {})
     if work_item_id is not None and work_item_id.strip():
         try: spec_dir, rel_spec = sdd_cli._resolve_work_item_spec_dir(repo_root, work_item_id.strip(), None)
         except ValueError as exc: raise GateDigestError(str(exc)) from exc
-        loaded, state = _load_active_state(repo_root, required=False), {}
+        lbl, loaded, state = (spec_dir.stem if spec_dir.is_file() else spec_dir.name), _load_active_state(repo_root, required=False), {}
         if loaded is not None:
             st_spec, st_id = str(loaded.get("spec_dir") or "").strip().replace("\\", "/").rstrip("/").lower(), str(loaded.get("active_work_item_id") or "").strip().lower()
-            if st_spec == rel_spec.lower() or st_id == spec_dir.name.lower() or (st_id and spec_dir.name.lower().startswith(st_id + "-")): state = loaded
-        return spec_dir, rel_spec, spec_dir.name, state
+            if st_spec == rel_spec.lower() or st_id == lbl.lower() or (st_id and lbl.lower().startswith(st_id + "-")): state = loaded
+        return spec_dir, rel_spec, lbl, state
     state = _state if isinstance(_state, dict) else (_load_active_state(repo_root, required=True) or {})
     active_id, status = str(state.get("active_work_item_id") or "").strip(), str(state.get("status") or "").strip().upper()
     if not active_id or active_id.upper() == "IDLE" or status == "IDLE" or active_id.upper().startswith("REL-"):
         raise GateDigestError(f"No active work item available for gate digest (id={active_id!r}, status={status!r}).")
     spec_dir, rel_or_err = sdd_gate_seal._resolve_spec_dir(repo_root, state)
     if spec_dir is None: raise GateDigestError(rel_or_err)
-    return spec_dir, rel_or_err, active_id or spec_dir.name, state
+    return spec_dir, rel_or_err, active_id or (spec_dir.stem if spec_dir.is_file() else spec_dir.name), state
 
 def build_gate_digest(
     repo_root: pathlib.Path, work_item_id: str | None = None, *, gates: Sequence[int] | None = None,
@@ -361,6 +369,8 @@ def build_gate_digest(
     if gates is not None and (not explicit_gates or any(g not in (1, 2, 3) for g in explicit_gates)):
         raise GateDigestError(f"Invalid gates selection {gates!r}; expected non-empty subset of (1, 2, 3).")
     spec_dir, rel_spec, eff_id, state = _resolve_work_item_context(repo_root, work_item_id, _spec_dir, _state)
+    if spec_dir.is_file():
+        return _load_micro_change().build_micro_gate_digest(repo_root, spec_dir, rel_spec, state=state, gates=explicit_gates)
     try:
         for entry in sorted(spec_dir.iterdir()):
             if is_link_or_junction(entry): raise GateDigestError(f"Symlink or junction forbidden inside spec_dir '{rel_spec}': {entry.name}")
@@ -419,10 +429,11 @@ def render_gate_digest(report: GateDigestReport, fmt: DigestFormat = "text") -> 
     """Render GateDigestReport deterministically in 'text', 'markdown', or 'json'."""
     if fmt == "json": return json.dumps(report.to_dict(), indent=2, ensure_ascii=False) + "\n"
     h1, end1, h2, end2 = ("# ", "", "## ", "") if fmt == "markdown" else ("=== ", " ===", "\n-- ", " --")
+    seals_str = f"MICRO={report.seal_status['micro']}" if report.work_item_kind == "MICRO" else ", ".join(f"G{g}={report.seal_status[str(g)]}" for g in (1, 2, 3))
     lines = [
         f"{h1}SDD Decision Digest: {report.work_item_id} ({report.work_item_kind}){end1}",
         f"- Readiness: {report.overall_readiness} | Target Gates: {list(report.target_gates)} | Requested: {list(report.requested_gates)}",
-        f"- Spec Dir: {report.spec_dir} | Seals: {', '.join(f'G{g}={report.seal_status[str(g)]}' for g in (1, 2, 3))}",
+        f"- Spec Dir: {report.spec_dir} | Seals: {seals_str}",
     ]
     if 1 in report.requested_gates:
         g1 = report.gate_1

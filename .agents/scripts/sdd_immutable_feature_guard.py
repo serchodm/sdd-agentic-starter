@@ -23,7 +23,7 @@ if str(_SCRIPTS_DIR) not in sys.path:
 from sdd_stack_gate_guard import is_link_or_junction  # noqa: E402
 
 _DONE_STATUSES = frozenset({"done", "completado", "completed", "completed / done", "done / completed"})
-_WORK_ITEM_ID_RE = re.compile(r"^((?:FEAT|CR|BUG|HOTFIX|FWK)-\d{3,4})$", re.IGNORECASE)
+_WORK_ITEM_ID_RE = re.compile(r"^((?:FEAT|CR|BUG|HOTFIX|FWK|MICRO)-\d{3,4})(?:-[A-Za-z0-9._-]+)?$", re.IGNORECASE)
 _TARGET_PATH_KEYS: tuple[str, ...] = (
     "Path",
     "path",
@@ -284,7 +284,8 @@ def get_done_work_items(backlog_path: pathlib.Path, *, fail_if_missing: bool = F
                     break
             continue
 
-        first_cell = cells[0].strip("` *_")
+        raw_first = re.sub(r"^\[([^\]]+)\]\([^)]*\)$", r"\1", cells[0].strip())
+        first_cell = raw_first.strip("` *_")
         id_match = _WORK_ITEM_ID_RE.match(first_cell)
         if not id_match:
             continue
@@ -295,7 +296,7 @@ def get_done_work_items(backlog_path: pathlib.Path, *, fail_if_missing: bool = F
             done_items.add(id_match.group(1).upper())
 
     section_pattern = re.compile(
-        r"####\s+`?((?:FEAT|CR|BUG|HOTFIX|FWK)-\d{3,4})`?[^\n]*\n(?:-[^\n]*\n){0,3}?-\s+\*\*Estado:\*\*\s+`?(?:Completed|Completado|Done)",
+        r"#{2,6}\s+`?((?:FEAT|CR|BUG|HOTFIX|FWK|MICRO)-\d{3,4})`?[^\n]*\n(?:-[^\n]*\n){0,4}?-\s+\*\*Estado:\*\*\s+`?(?:Completed|Completado|Done)",
         re.IGNORECASE,
     )
     for match in section_pattern.finditer(content):
@@ -326,6 +327,18 @@ def main() -> int:
         base_repo = get_repo_root()
         repo_root, rel_posix, is_artifact = resolve_target_context(target_path, payload, base_repo)
         if is_artifact:
+            print(json.dumps({"decision": "allow"}))
+            return 0
+
+        micro_match = re.match(r"^specs/micro/(MICRO-\d{3,4})(?:-[^/]*)?\.md$", rel_posix, re.IGNORECASE)
+        if micro_match:
+            micro_id = micro_match.group(1).upper()
+            done_items = get_done_work_items(repo_root / "specs" / "BACKLOG.md", fail_if_missing=True)
+            if micro_id in done_items:
+                return _deny(
+                    f"SDD Governance Lock (RN-SDD-IMMUTABLE-DONE): {micro_id} is marked 'Done' in "
+                    f"specs/BACKLOG.md and '{rel_posix}' is an IMMUTABLE HISTORICAL BASELINE (Read-Only)."
+                )
             print(json.dumps({"decision": "allow"}))
             return 0
 

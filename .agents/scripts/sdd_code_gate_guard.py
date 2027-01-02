@@ -12,11 +12,7 @@ Enforces in strict fail-closed mode:
 
 from __future__ import annotations
 
-import json
-import pathlib
-import posixpath
-import re
-import sys
+import json, pathlib, posixpath, re, sys
 
 _SCRIPTS_DIR = pathlib.Path(__file__).resolve().parent
 for _p in (str(_SCRIPTS_DIR), str(_SCRIPTS_DIR.parent.parent / "scripts")):
@@ -26,21 +22,16 @@ for _p in (str(_SCRIPTS_DIR), str(_SCRIPTS_DIR.parent.parent / "scripts")):
 from sdd_drift import inspect_ownership_path  # noqa: E402
 from sdd_gate_seal import verify_work_item_gate_seals  # noqa: E402
 from sdd_immutable_feature_guard import (  # noqa: E402
-    extract_target_path,
-    extract_tool_call,
-    get_done_work_items,
-    get_repo_root,
-    read_hook_payload,
-    resolve_repo_relative_path,
-    resolve_target_context,
-    strip_win32_extended_prefix,
+    extract_target_path, extract_tool_call, get_done_work_items, get_repo_root,
+    read_hook_payload, resolve_repo_relative_path, resolve_target_context, strip_win32_extended_prefix,
 )
-from sdd_stack_gate_guard import (  # noqa: E402
-    ACCEPTED_STACK_MARKERS,
-    check_stack_gate,
-    is_link_or_junction,
-    strip_non_normative_markdown,
-)
+from sdd_stack_gate_guard import ACCEPTED_STACK_MARKERS, check_stack_gate, is_link_or_junction, strip_non_normative_markdown  # noqa: E402
+
+
+def _load_micro_change():
+    try: from scripts import sdd_micro_change
+    except ImportError: import sdd_micro_change
+    return sdd_micro_change
 
 MAX_SOURCE_LINES = 800
 CODE_EXTENSIONS = {".py", ".ts", ".tsx", ".js", ".jsx", ".glsl", ".sql"}
@@ -440,6 +431,14 @@ def main() -> int:
             return _allow()
 
         tool_name, tool_input = extract_tool_call(payload)
+        mc = _load_micro_change()
+        micro_state = mc.load_active_micro_state(repo_root)
+        if micro_state is not None:
+            m_ok, m_reason = mc.validate_active_micro_repo_edit(repo_root, micro_state, rel_posix, tool_name, tool_input)
+            return _allow() if m_ok else _deny(m_reason)
+        if rel_posix.lower().startswith("specs/micro/"):
+            ms_ok, ms_reason = mc.validate_micro_spec_tool_edit(repo_root, rel_posix, tool_name, tool_input)
+            return _allow() if ms_ok else _deny(ms_reason)
         if _PROTECTED_STACK_RE.match(rel_posix):
             s_ok, s_reason = _validate_stack_md_edit(repo_root, tool_name, tool_input)
             return _allow() if s_ok else _deny(s_reason)

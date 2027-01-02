@@ -16,15 +16,16 @@ Combines SDD governance invariants with `morluto/rea` and `affaan-m/ecc` verific
 
 from __future__ import annotations
 
-import ast
-import pathlib
-import re
-import subprocess
-import sys
+import ast, pathlib, re, subprocess, sys
 
 _SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 _REPO_ROOT = _SCRIPT_DIR.parents[1]
 sys.path[:0] = [p for p in (str(_REPO_ROOT), str(_REPO_ROOT / "scripts"), str(_SCRIPT_DIR)) if p not in sys.path]
+def _load_micro_change():
+    try: from scripts import sdd_micro_change
+    except ImportError: import sdd_micro_change
+    return sdd_micro_change
+
 from sdd_gate_seal import is_brownfield_mined_baseline, is_link_or_junction, validate_brownfield_baseline_docs
 
 GATE1_INITIAL_STATES = frozenset({"draft", "proposed", "propuesto", "gate 1"})
@@ -144,13 +145,13 @@ def _parse_backlog_entries(backlog_text: str) -> tuple[dict[str, str], dict[str,
         next_is_sep = i + 1 < len(lines) and _is_separator_row(_split_markdown_row(lines[i + 1]))
         looks_header = (
             not in_table
-            and not re.search(r"\b(?:FEAT|CR|BUG|HOTFIX|FWK|RFC)-\d+\b", _clean_cell(cells[0]), re.I)
+            and not re.search(r"\b(?:FEAT|CR|BUG|HOTFIX|FWK|RFC|MICRO)-\d+\b", _clean_cell(cells[0]), re.I)
             and any(_normalize_status(c) in {"estado", "estado final", "status", "final status"} for c in cells)
         )
         if next_is_sep or looks_header:
             in_table = True
             status_idx = _find_col_index(cells, {"estado", "estado final", "status", "final status", "state"}, ("estado", "status"))
-            found_id = _find_col_index(cells, {"id", "id cr", "id bug"}, ("id",))
+            found_id = _find_col_index(cells, {"id", "id cr", "id bug", "id micro"}, ("id",))
             id_idx = found_id if found_id is not None else 0
             affected_idx = _find_col_index(cells, {"feature afectada", "affected feature", "feature"}, ("afectada", "affected", "feature"))
             continue
@@ -468,11 +469,9 @@ def main() -> int:
     print("=== Project SDD & Agent Harness 2.0 Healthcheck ===")
     print(f"Detected Done/Immutable Features ({len(done_features)}): {', '.join(sorted(done_features))}")
     for check in (
-        check_spec_triads(specs_root, backlog_path),
-        check_done_features_git_clean(repo_root, done_features, backlog_text),
-        check_cr_backlog_registration(repo_root, backlog_text),
-        check_subprocess_shell_safety(repo_root),
-        check_inbox_and_stack_safety(repo_root),
+        check_spec_triads(specs_root, backlog_path), check_done_features_git_clean(repo_root, done_features, backlog_text),
+        check_cr_backlog_registration(repo_root, backlog_text), _load_micro_change().check_micro_health(repo_root, specs_root, backlog_path, backlog_text),
+        check_subprocess_shell_safety(repo_root), check_inbox_and_stack_safety(repo_root),
     ):
         errors.extend(check)
     try:

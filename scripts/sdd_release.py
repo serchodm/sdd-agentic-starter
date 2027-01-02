@@ -33,7 +33,7 @@ _SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?$")
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _GATE6_MARKER_RE = re.compile(r"\[[xX]\]\s*(?:\*\*)?Gate\s+6\s+Approved(?:\*\*)?", re.IGNORECASE)
 _PLACEHOLDER_RE = re.compile(r"<(?!https?://)[^<>\n]{1,80}>")
-_SDD_ID_RE = re.compile(r"\b((?:FEAT|CR|BUG|HOTFIX|FWK)-\d{3,4})\b", re.IGNORECASE)
+_SDD_ID_RE = re.compile(r"\b((?:FEAT|CR|BUG|HOTFIX|FWK|MICRO)-\d{3,4})\b", re.IGNORECASE)
 _NOISE_SUBJECT_RE = re.compile(r"^(?:merge\b|(?:chore|ci|style)(?:\([^)]*\))?!?:)", re.IGNORECASE)
 _CONV_COMMIT_RE = re.compile(r"^(feat|fix|perf|refactor)(?:\(([^)]+)\))?(!)?:\s*(.+)$", re.IGNORECASE)
 _SPEC_BUCKETS = ("specs/features", "specs/changes", "specs/bugs", ".sdd/framework/work-items")
@@ -242,9 +242,9 @@ def _load_backlog_metadata(repo_root: Path) -> dict[str, dict[str, str]]:
             if all(re.match(r"^:?-{2,}:?$", c.replace(" ", "")) for c in cells if c):
                 continue
             lows = [c.lower() for c in cells]
-            if any(h in {"título", "titulo", "title", "estado", "status", "estado final"} for h in lows):
-                id_col = next((i for i, h in enumerate(lows) if h in {"id", "id cr", "id bug"}), 0)
-                title_col = next((i for i, h in enumerate(lows) if any(k in h for k in ("título", "titulo", "title"))), None)
+            if any(h in {"título", "titulo", "title", "estado", "status", "estado final"} or "título" in h or "titulo" in h for h in lows):
+                id_col = next((i for i, h in enumerate(lows) if h in {"id", "id cr", "id bug", "id micro"}), 0)
+                title_col = next((i for i, h in enumerate(lows) if any(k in h for k in ("título", "titulo", "title", "alcance"))), None)
                 rfc_col = next((i for i, h in enumerate(lows) if "rfc" in h), None)
             elif id_col < len(cells) and (m := _SDD_ID_RE.search(cells[id_col])):
                 entry = meta.setdefault(m.group(1).upper(), {})
@@ -267,6 +267,12 @@ def _find_spec_heading_title(repo_root: Path, item_id: str) -> str | None:
                         for ln in doc.read_text(encoding="utf-8", errors="ignore").lstrip("\ufeff").splitlines():
                             if ln.startswith("# "):
                                 return re.sub(r"`+", "", re.sub(rf"^{re.escape(item_id)}\s*[:\-–]\s*", "", ln[2:].strip(), flags=re.I)).strip()
+    if not is_link_or_junction(mp := repo_root / "specs" / "micro") and mp.is_dir():
+        for entry in sorted(mp.iterdir()):
+            if not is_link_or_junction(entry) and entry.is_file() and entry.suffix.lower() == ".md" and id_re.match(entry.stem):
+                for ln in entry.read_text(encoding="utf-8", errors="ignore").lstrip("\ufeff").splitlines():
+                    if ln.startswith("# "):
+                        return re.sub(r"`+", "", re.sub(rf"^(?:[^:]*{re.escape(item_id)}|{re.escape(item_id)})\s*[:\-–]\s*", "", ln[2:].strip(), flags=re.I)).strip()
     return None
 
 
@@ -281,7 +287,7 @@ def collect_release_items(repo_root: Path, *, since_tag: str | None = None, curr
     if (res := GitRunner.run(["log", "--no-merges", "--format=%H%x1f%s", rev_range], cwd=repo_root, check=False)).returncode != 0:
         raise RuntimeError(f"Failed to read git log for {rev_range}: {res.stderr.strip()}")
     meta, sdd_items, conv_items = _load_backlog_metadata(repo_root), {}, []
-    prefix_cat = {"FEAT": "features", "CR": "changes", "BUG": "fixes", "HOTFIX": "fixes", "FWK": "framework"}
+    prefix_cat = {"FEAT": "features", "CR": "changes", "MICRO": "changes", "BUG": "fixes", "HOTFIX": "fixes", "FWK": "framework"}
     for line in res.stdout.splitlines():
         if "\x1f" not in line:
             continue
