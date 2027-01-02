@@ -178,7 +178,7 @@ def parse_micro_change_spec(repo_root: pathlib.Path, spec_file: pathlib.Path, re
             else: in_ears = False
         elif gd._AMB_ID_RE.fullmatch(fc := gd._clean_md(cells[0])):
             raw_st, st = (cells[-1] if len(cells) > 1 else ""), gd._clean_md(cells[-1] if len(cells) > 1 else "")
-            ambs.append(gd.AmbiguityDigestItem(fc.upper(), st or "Open", _has_placeholder(raw_st) or re.sub(r"\s+", " ", st).lower() not in gd._CLOSED_AMB_STATUSES, gd._clean_md(cells[1]) if len(cells) > 1 else ""))
+            ambs.append(gd.AmbiguityDigestItem(fc.upper(), st or "Open", bool(_ANGLE_PH_RE.search(raw_st) or _BRACKET_PH_RE.search(raw_st)) or re.sub(r"\s+", " ", st).lower() not in gd._CLOSED_AMB_STATUSES, gd._clean_md(cells[1]) if len(cells) > 1 else ""))
         elif in_ears and idx.get("id", 0) < len(cells) and (rid := gd._clean_md(raw_id := cells[idx["id"]])) and rid.lower() not in {"(vacío)", "vacio", "vacío", "-", "n/a"}:
             re_c, rp_c = (cells[idx["ears"]] if 0 <= idx["ears"] < len(cells) else ""), (cells[idx["plain"]] if 0 <= idx["plain"] < len(cells) else "")
             ears, plain = gd._clean_md(re_c), gd._clean_md(rp_c)
