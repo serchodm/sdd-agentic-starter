@@ -27,3 +27,10 @@ Este documento es el registro maestro de todas las funcionalidades, mejoras e in
 | ID BUG | Módulo | Severidad | Estado | Causa Raíz |
 | :--- | :--- | :--- | :--- | :--- |
 | *(Vacío)* | - | - | - | - |
+
+---
+
+## ⚡ Historial de Micro-Changes (MICRO)
+| ID Micro | Título / Alcance | Rama | Estado | Micro-Gate | Especificación |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| *(Vacío)* | - | - | - | - | - |

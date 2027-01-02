@@ -9,7 +9,7 @@ El desarrollo de software bajo este marco se rige por el principio de **Especifi
 > *"El código es la consecuencia determinista y verificable de una especificación validada, nunca el medio exploratorio para descubrir requerimientos en caliente."*
 
 ### 1.1. La Regla de Oro Innegociable
-> **Queda estrictamente prohibido crear, modificar o eliminar una sola línea de código de producción (`src/`) sin haber superado Gate S0 (`specs/STACK.md`) a nivel de proyecto y de forma explícita el Gate 2 (`02-tech-spec.md` para Features o `02-fix-spec.md` para Incidencias) con aprobación formal.**
+> **Queda estrictamente prohibido crear, modificar o eliminar una sola línea de código de producción (`src/`) sin haber superado Gate S0 (`specs/STACK.md`) a nivel de proyecto y de forma explícita el Gate 2 (`02-tech-spec.md` para Features o `02-fix-spec.md` para Incidencias) —o el `Micro-Gate` sellado en `specs/micro/MICRO-XXX-<slug>.md` para micro-cambios elegibles de bajo riesgo (ver Sección 7.5)— con aprobación formal.**
 
 ### 1.2. Política de Cero Atajos (Zero Shortcut Policy)
 - **Alcance total:** La metodología aplica a cualquier cambio, sin importar su tamaño o aparente simplicidad:
@@ -66,7 +66,7 @@ Para evitar que los modelos de IA o las instrucciones textuales vulneren la segu
 2. **Nivel 2: Principios y Límites Aprobados del Producto:** Documentados en [`specs/SYSTEM_VISION.md`](file:///c:/Projects/sdd-agentic-starter/specs/SYSTEM_VISION.md) (P01–P10) y decisiones formales vigentes. Inmutables mediante autoaprendizaje ordinario.
 3. **Nivel 3: Políticas Operativas Versionadas:** Reglas explícitas de autonomía, privacidad, matrices de riesgo, allowlists de herramientas y aprobaciones previas.
 4. **Nivel 4: Identidad, Personalidad y Preferencias:** Definidas en `SOUL.md`, `IDENTITY.md` y `USER.md`. Modulan el estilo, honestidad y foco de relación ("leal, no complaciente"), pero jamás otorgan permisos ejecutivos por sí mismas.
-5. **Nivel 5: Instrucciones de Tarea y Agent Skills (*Skills-First*):** Procedimientos operativos acotados unificados bajo `.agents/skills/<slug>/SKILL.md` (`28` Core Agent Skills activas por defecto en la arquitectura *Skills-First* que sustituye a los workflows retirados, más las skills materializadas de Stack Packs) que operan estrictamente dentro de los permisos concedidos en los niveles superiores.
+5. **Nivel 5: Instrucciones de Tarea y Agent Skills (*Skills-First*):** Procedimientos operativos acotados unificados bajo `.agents/skills/<slug>/SKILL.md` (`29` Core Agent Skills activas por defecto en la arquitectura *Skills-First* que sustituye a los workflows retirados, más las skills materializadas de Stack Packs) que operan estrictamente dentro de los permisos concedidos en los niveles superiores.
 6. **Nivel 6: Salidas de Modelos y Agentes:** Propuestas, inferencias o resultados sujetos a validación; **nunca elevan sus propios permisos ni convierten una sugerencia en autorización**.
 
 ### 2.3. Ciclo de Vida de Aprendizaje y Evolución Trazable
@@ -97,9 +97,12 @@ specs/
 │   ├── 07-hotfix-fast-track.template.md # Plantilla Fast-Track para Hotfixes S1 (HOTFIX)
 │   ├── 08-release-readiness.template.md # Plantilla para Gate 6 (Release Readiness)
 │   ├── 09-epic-roadmap.template.md     # Plantilla para Épicas y Roadmap (EPIC)
+│   ├── 10-micro-change.template.md     # Plantilla para Micro-Changes de bajo riesgo (MICRO)
 │   └── ci/                             # Plantillas agnósticas de CI (GitLab, Bitbucket, shell)
 ├── epics/                              # Expedientes de Épicas y roadmap de portfolio (Pre-Gate-0)
 │   └── EPIC-XXX-<slug>.md              # Definición de Épica, MoSCoW/RICE y features asociadas
+├── micro/                              # Expedientes compactos de bajo riesgo (<= 3 archivos, <= 80L)
+│   └── MICRO-XXX-<slug>.md             # §0, 1..3 EARS/En Sencillo, BDD, allowed_files, DoD y Micro-Gate
 ├── features/                           # Especificaciones vivas de funcionalidades
 │   └── <ID>-<kebab-case-name>/         # Ej: FEAT-001-core-scaffolding/
 │       ├── 01-spec.md                  # Gate 1: Requerimientos funcionales y US
@@ -342,7 +345,21 @@ Antes de ejecutar cualquier herramienta de escritura o edición sobre `specs/` o
    - **Feature en estado `Candidate`, `Backlog`, `In Progress` o `In Review` (Gate 5 NO superado):** Aplicar el ajuste en `specs/features/FEAT-XXX-<slug>/` siguiendo el protocolo Stop-the-Line (Sección 7.2).
    - **Feature en estado `Done` (Gate 5 SUPERADO):**
      - Si es un fallo respecto a la spec aprobada $\rightarrow$ Crear `specs/bugs/BUG-XXX-<slug>/`.
-     - Si es una evolución, nueva librería, nuevo contrato o rediseño $\rightarrow$ **Prohibido tocar `specs/features/FEAT-XXX/`**. Crear un `specs/changes/CR-XXX-<slug>/` por cada Feature `Done` afectada.
+     - Si es un micro-ajuste evolutivo acotado de bajo riesgo (`<= 3` archivos exactos, `<= 80L` de diff y cero zonas críticas/sensibles/DDL/arnés/`legacy-readonly`) $\rightarrow$ Prohibido mutar `specs/features/FEAT-XXX/`; puede formalizarse vía `/micro-change` en `specs/micro/MICRO-XXX-<slug>.md` (Sección 7.5).
+     - Si es una evolución mayor, nueva librería, nuevo contrato, zona crítica o rediseño (`> 3` archivos o `> 80L`) $\rightarrow$ **Prohibido tocar `specs/features/FEAT-XXX/`**. Crear un `specs/changes/CR-XXX-<slug>/` por cada Feature `Done` afectada.
+
+### 7.5. Carril Ligero Basado en Riesgo (`/micro-change`, `MICRO-XXX`)
+Para micro-ajustes evolutivos no defectuosos de bajo riesgo (copy, constantes locales, formateo menor o retoques acotados sin impacto arquitectónico), el framework provee el carril gobernado `/micro-change` (`.agents/skills/micro-change/SKILL.md`):
+
+1. **Artefacto Único y Rama (`specs/micro/MICRO-XXX-<slug>.md`):**
+   - Generado desde `specs/templates/10-micro-change.template.md` sobre una rama `change/MICRO-XXX` (ramificada desde `develop`) y registrado en `specs/BACKLOG.md`.
+   - Reúne en un solo documento: `§0` en lenguaje sencillo (`🎯 Objetivo en una frase`, `📋 Qué se va a hacer, punto por punto`, `🛡️ Qué NO se toca`), fuentes/ambigüedades (`SRC-###` / `AMB-###` sin dudas abiertas), `1..3` requisitos EARS con columna `En Sencillo`, `>= 1` escenario BDD (`gherkin`), bloque `yaml sdd:micro-change` (`allowed_files` con `1..3` rutas POSIX exactas sin comodines y `dod_command` seguro) y casilla `- [ ] **Micro-Gate Approved (Human Sign-off)**`.
+2. **Cotas Duras y Exclusión *Fail-Closed* de Zonas Críticas:**
+   - **Techo duro de tamaño:** Máximo `<= 3` archivos exactos (cero comodines `*`, `?`, `[`, `{`) y `<= 80` líneas totales de diff (`insertions + deletions <= 80` frente al `merge-base` de la rama base, eximiendo únicamente los metadatos SDD del propio ciclo), auditado tanto prospectivamente en `PreToolUse` (`sdd_code_gate_guard.py`) como en `./sdd ci-verify`. Si el cambio requiere un 4.º archivo o `>= 81` líneas, se bloquea *fail-closed* exigiendo promoción a `FEAT-XXX` o `CR-XXX`.
+   - **Zonas terminantemente prohibidas:** Rutas del arnés/gobernanza/infraestructura (`.agents/**`, `.sdd/**`, `scripts/**`, `.githooks/**`, `.github/**`, `specs/**`, `pyproject.toml`, `Dockerfile*`, `Containerfile*`, `*compose*.y*ml`), esquemas o migraciones DDL (`ddbb/**`, `migrations/**`, `alembic/**`, `*.sql`, `schema.prisma`), zonas `governance: legacy-readonly` o `critical: true` en `sdd:ownership-map`, rutas con tokens sensibles (`auth`, `authn`, `authz`, `webauthn`, `security`, `crypto`, `jwt`, `oauth`, `billing`, `payment`, `payments`, `secret`, `secrets`) y carpetas históricas `specs/features/FEAT-XXX-*/` en estado `Done` (`RN-SDD-IMMUTABLE-DONE`).
+3. **Firma Humana, Sello SHA-256 (`gate=micro`) y Cierre 0DD Ligero:**
+   - Se activa con `./sdd work-item set MICRO-XXX`, se revisa mediante `./sdd gate-digest` (`work_item_kind: "MICRO"`) presentando `§0` al usuario, y exige firma humana explícita (protegida en `PreToolUse` contra autoaprobación o edición post-firma por IA) seguida de `./sdd approve-gate --embed-inline` (emitiendo `gate_seals["micro"]` e inline `<!-- sdd:gate-seal gate=micro sha256=... -->`, verificado con `must_enforce=True`).
+   - Tras implementar únicamente en `allowed_files` y superar `dod_command` y `./sdd ci-verify` en verde, se cierra registrando la trazabilidad en `docs/traceability/TRACEABILITY-MATRIX.md`, marcando `Done` en `specs/BACKLOG.md` (quedando inmutable post-`Done`, auditado por `./sdd drift` e incluido por `./sdd release` en `CHANGELOG.md`), reseteando el puntero activo a `IDLE` vía `./sdd work-item clear` y subiendo la rama `change/MICRO-XXX` (nunca `main`).
 
 ---
 
