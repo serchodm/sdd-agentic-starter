@@ -121,7 +121,7 @@ def resolve_micro_spec_file(repo_root: pathlib.Path, raw_id: str, spec_path_raw:
 def _has_normative_signoff(norm_text: str, *, reject_placeholders: bool) -> bool:
     return any("|" not in ln and not (reject_placeholders and _ANGLE_PH_RE.search(ln)) and (_SIGN_A_RE.search(re.sub(r"`+[^`\n]*`+", "", ln)) or _SIGN_B_RE.search(ln)) for ln in norm_text.split("\n"))
 def is_micro_gate_signed_off(norm_text: str) -> bool:
-    return _has_normative_signoff(_load_gate_digest().sanitize_markdown_normative(norm_text), reject_placeholders=True)
+    return _has_normative_signoff(norm_text, reject_placeholders=True)
 def _extract_micro_yaml_blocks(raw_text: str) -> tuple[list[str], bool]:
     blocks, cur, in_comment, fchar, flen, in_target = [], [], False, "", 0, False
     for line in raw_text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").split("\n"):
