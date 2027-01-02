@@ -50,7 +50,7 @@ def _instantiate_micro_spec(
     dod: str = "uv run python -m unittest tests/test_banner.py -v", signed: bool = True,
     objective: str = "Actualizar saludo del banner sin alterar contratos públicos.",
     action_1: str = "Ajustar constante de saludo en el componente de banner.",
-    plain_1: str = "El banner muestra el texto actualizado al renderizar.", amb_status: str = "Resolved",
+    plain_1: str = "El banner muestra el texto actualizado al renderizar.", amb_status: str = "N/A",
 ) -> str:
     tpl = (ROOT_DIR / "specs" / "templates" / "10-micro-change.template.md").read_text(encoding="utf-8")
     full_id, af_yaml = (f"{micro_id}-{slug}" if slug else micro_id), ("\n".join(f'  - "{p}"' for p in allowed_files) if allowed_files else "  []")
