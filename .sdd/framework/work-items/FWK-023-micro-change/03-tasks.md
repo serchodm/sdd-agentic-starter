@@ -68,7 +68,7 @@ flowchart TD
   - *Contrato de referencia*: `02-tech-spec.md` §1.1, §1.2, §6.1, §6.2 (`RF-2301`..`RF-2308`, `CA-2301`..`CA-2306`)
   - *Comando de verificación DoD*: `uv run python -m unittest tests/test_sdd_micro_change.py tests/test_sdd_governance.py -v`
 
-- [ ] `T-04` [`@qa-tester`] `[SEQUENTIAL: Requiere T-03]`: Ejecutar en modo solo lectura la suite determinista completa (`uv run python -m unittest discover -s tests -v`), `uv run python scripts/sdd_cli.py ci-verify --mode framework` (todos los checks en `PASS`), dogfooding `uv run python scripts/sdd_cli.py gate-digest --work-item FWK-023 --require-clean --format text`, las 4 auditorías QA (`sdd-spec-compliance-audit`, `sdd-silent-failure-audit`, `sdd-test-quality-audit`, `sdd-security-audit`) y `/santa-loop` en frontera `GATE_4` (`>= 2` bloques DAG -> veredicto unánime `NICE + NICE`).
+- [x] `T-04` [`@qa-tester`] `[SEQUENTIAL: Requiere T-03]`: Ejecutar en modo solo lectura la suite determinista completa (`uv run python -m unittest discover -s tests -v`), `uv run python scripts/sdd_cli.py ci-verify --mode framework` (todos los checks en `PASS`), dogfooding `uv run python scripts/sdd_cli.py gate-digest --work-item FWK-023 --require-clean --format text`, las 4 auditorías QA (`sdd-spec-compliance-audit`, `sdd-silent-failure-audit`, `sdd-test-quality-audit`, `sdd-security-audit`) y `/santa-loop` en frontera `GATE_4` (`>= 2` bloques DAG -> veredicto unánime `NICE + NICE`).
   - *Zona Ownership Map*: `micro-offline-tests`
   - *Archivos exactos*: `N/A`
   - *Contrato de referencia*: `02-tech-spec.md` §1.1, §6.1, §6.2 (`RF-2308`, `CA-2306`)
@@ -90,4 +90,4 @@ flowchart TD
 > ⚠️ **Exclusivo para el Stakeholder Humano** (Los agentes de IA tienen prohibido marcar esta casilla por su cuenta):
 - [x] **Gate 3 Approved (Human Sign-off):** El grafo de dependencias DAG (`3` bloques, `4` oleadas, `5` tareas), los `Write-Sets` 100 % disjuntos alineados con el `sdd:ownership-map` de Gate 2 y los comandos deterministas de verificación DoD están autorizados para sellar Gates 1–3 y ejecutar Gate 4–5 en Sesión B limpia *(Autorizado por el Stakeholder Humano el `2027-01-02` — "Aprobado")*.
 
-<!-- sdd:gate-seal gate=3 sha256=2083878f980953589651dee0a668045bd128b56eede783bf31fab0c3706f4894 -->
+<!-- sdd:gate-seal gate=3 sha256=9a52033e03f2398a48998b1052912c14e30c1797ffb7070a9db575f99fe6afb7 -->
