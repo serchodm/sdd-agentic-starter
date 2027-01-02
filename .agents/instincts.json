@@ -1,8 +1,8 @@
 {
   "version": "2.1.0",
   "standard": "affaan-m/ECC continuous-learning-v2 + letta-ai/letta MemGPT",
-  "last_updated": "2026-11-09T02:07:33.014824+00:00",
-  "total_instincts": 4,
+  "last_updated": "2027-01-02T18:32:38.828824+00:00",
+  "total_instincts": 5,
   "instincts": [
     {
       "id": "inst-win-py-alias",
@@ -48,6 +48,18 @@
       "agent": "@orchestrator",
       "created_at": "2026-11-09T02:00:34.072251+00:00",
       "evidence_count": 3
+    },
+    {
+      "id": "inst-005",
+      "trigger": "When validating Markdown gate sign-off markers across PreToolUse hooks and gate-digest/gate-seal parsers",
+      "action": "Apply sanitize_markdown_normative exactly once at the caller boundary and never re-sanitize inside is_*_signed_off(norm_text) so split HTML comments cannot create a 1-pass vs 2-pass bypass",
+      "confidence": 0.85,
+      "scope": "project",
+      "category": "self_lesson",
+      "agent": "all",
+      "created_at": "2027-01-02T18:32:38.827522+00:00",
+      "last_reinforced": "2027-01-02T18:32:38.827522+00:00",
+      "evidence_count": 1
     }
   ]
 }

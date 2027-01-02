@@ -1,17 +1,14 @@
 {
-  "active_work_item_id": "FWK-023-micro-change",
-  "spec_dir": ".sdd/framework/work-items/FWK-023-micro-change",
+  "active_work_item_id": null,
+  "spec_dir": null,
   "branch": "feat/fwk-023-micro-change",
   "worktree": null,
-  "status": "IN_PROGRESS",
-  "gate_1_approved": true,
-  "gate_2_approved": true,
-  "gate_3_approved": true,
-  "approved_by_human": true,
+  "status": "IDLE",
+  "gate_1_approved": false,
+  "gate_2_approved": false,
+  "gate_3_approved": false,
+  "approved_by_human": false,
   "enforce_gate_seals": true,
-  "gate_seals": {
-    "1": "sha256:b914d877a4723c7529d06a0684116bb388864b82e2ba6281da18177ac3270d62",
-    "2": "sha256:67d877b1d8362f7f09fa2ebb4b9a48fd988ef0acbd8f1f11359018d03ce4341d",
-    "3": "sha256:9a52033e03f2398a48998b1052912c14e30c1797ffb7070a9db575f99fe6afb7"
-  }
+  "gate_seals": {},
+  "micro_gate_approved": false
 }
