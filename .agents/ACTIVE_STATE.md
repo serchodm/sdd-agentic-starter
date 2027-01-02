@@ -1,16 +1,18 @@
 # SDD Starter — Active Session Pointer (Managed by @orchestrator)
-- **Timestamp:** 2026-12-29 01:24 UTC
-- **Active Work Item:** `None`
-- **Active Branch:** `feat/fwk-024-gate-digest`
-- **Spec Folder Path:** None
-- **Current Gate:** `IDLE`
+- **Timestamp:** 2027-01-02 01:02 UTC
+- **Active Work Item:** `FWK-023-micro-change`
+- **Active Branch:** `feat/fwk-023-micro-change`
+- **Spec Folder Path:** `.sdd/framework/work-items/FWK-023-micro-change`
+- **Current Gate:** `IN_PROGRESS` (Gate 4 — Wave 1 Ready)
 - **Active Worktrees:** None
-- **Recommended Model Tier:** High-Reasoning Architecture Tier (Session A: siguiente Work Item en `.sdd/framework/BACKLOG.md` o integración de `feat/fwk-024-gate-digest` en `develop`)
-- **Last Completed Milestone:** **Gate 5 (`0DD`) Closed for `FWK-024-gate-digest` (`RFC-013` / `v1.7.0`)**: `204/204` offline tests across `20` modules, `OVER_500=0`, active `.agents/` `< 25k` tokens (`01-sdd-lifecycle.md` `1,822 B`), `ci-verify --mode framework` PASS, 4/4 QA Audits PASS, Santa `GATE_4` (R1) & `GATE_5` (R2) unanimous `NICE + NICE`.
-- **Next Execution Target (New Clean Session):**
-  1. Integrar `feat/fwk-024-gate-digest` en `develop` o abrir Sesión A limpia para `FWK-023` (`RFC-013` `/micro-change`) desde `.sdd/framework/BACKLOG.md`.
+- **Recommended Model Tier:** Fast Execution Tier (Session B: `/swarm-continue` o `/continue` para ejecutar Gates 4 y 5)
+- **Last Completed Milestone:** **Session A Closed & Gates 1–3 Sealed (SHA-256) for `FWK-023-micro-change` (`RFC-013` / `v1.7.0`)**: Dual-Layer `01-spec.md`, `02-tech-spec.md` (Santa `PRE_GATE_2` R3 unanimous `NICE + NICE`), and `03-tasks.md` (`5` tasks, `4` waves, `0` collisions) human-approved and sealed (`IN_PROGRESS`).
+- **Next Execution Target (New Clean Session B — `/swarm-continue` or `/continue`):**
+  1. **Wave 1 (`Block A` `[PARALLEL]`, disjoint Write-Sets):** `T-01` (`@back-engineer`: `scripts/sdd_micro_change.py` + 11 thin integrations) $\parallel$ `T-02` (`@architect`: `10-micro-change.template.md`, `micro-change/SKILL.md`, `SDD_FRAMEWORK.md`, `specs/BACKLOG.md`).
+  2. **Waves 2–3 (`Block B` `[SEQUENTIAL]`):** `T-03` (`@qa-tester`: `tests/test_sdd_micro_change.py` + `29` Core Skills in `test_sdd_governance.py`) $\rightarrow$ `T-04` (`ci-verify --mode framework` + 4 QA Audits + Santa `GATE_4`).
+  3. **Wave 4 (`Block C` `[SEQUENTIAL]` `/gate5`):** `T-05` (`@documentator`: 0DD living docs, `ADR-019`, `TRACEABILITY-MATRIX.md`, Santa `GATE_5`, `FWK-023` & `RFC-013` `Done`, reset `IDLE`, push `feat/fwk-023-micro-change`).
 - **Mandatory Context Files (MAX 4 FILES):**
-  1. `.sdd/framework/BACKLOG.md`
-  2. `specs/SDD_FRAMEWORK.md`
-  3. `.agents/ACTIVE_STATE.md`
-  4. `docs/knowledge/SYSTEM_TOPOLOGY.md`
+  1. `.sdd/framework/work-items/FWK-023-micro-change/02-tech-spec.md`
+  2. `.sdd/framework/work-items/FWK-023-micro-change/03-tasks.md`
+  3. `docs/knowledge/SYSTEM_TOPOLOGY.md`
+  4. `docs/knowledge/API_CATALOG.md`
